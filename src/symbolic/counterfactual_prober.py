@@ -71,15 +71,43 @@ def _describe_act(act_name: Optional[str], process_schema: Optional[Dict[str, An
     return f"'{act_name}'"
 
 
+def _neutralize_story_dict(story_dict: Dict[str, str]) -> Dict[str, str]:
+    """Convert financial domain wording into neutral generic process wording when domain='generic'."""
+    out: Dict[str, str] = {}
+    for k, v in story_dict.items():
+        if not isinstance(v, str):
+            out[k] = v
+            continue
+        s = v
+        s = s.replace("The bank executed ", "The process executed ")
+        s = s.replace("the loan application", "the process instance")
+        s = s.replace("the loan case", "the process instance")
+        s = s.replace("the loan process", "the process instance")
+        s = s.replace("consumer/branch event", "optional downstream event")
+        out[k] = s
+    return out
+
+
 def generate_counterfactual_trace_mutant(
     compiled_rule: Dict[str, Any],
     process_schema: Optional[Dict[str, Any]] = None,
+    domain: str = "financial",
 ) -> Dict[str, str]:
     """
     Tự động sinh cặp Vết Đối chứng Giả định Tối thiểu $(\tau^+, \tau^-)$:
       - `tau_plus_story`: Tình huống hồ sơ tuân thủ công thức $c$.
       - `tau_minus_story`: Tình huống hồ sơ đột biến vi phạm tối thiểu công thức $c$.
     """
+    res = _generate_counterfactual_trace_mutant_core(compiled_rule, process_schema=process_schema)
+    if domain == "generic":
+        return _neutralize_story_dict(res)
+    return res
+
+
+def _generate_counterfactual_trace_mutant_core(
+    compiled_rule: Dict[str, Any],
+    process_schema: Optional[Dict[str, Any]] = None,
+) -> Dict[str, str]:
     norm = _normalize_rule_fields(compiled_rule)
     tpl = norm["template_name"]
     act_a = norm["activation_activity"]
@@ -188,6 +216,49 @@ def generate_counterfactual_trace_mutant(
             "tau_asymmetry_story": (
                 f"Case C (Directionality Check): Under Chain Response, if {desc_b} occurs WITHOUT prior {desc_a}, "
                 f"it IS ALLOWED; only omitting/delaying {desc_b} after {desc_a} violates."
+            ),
+        }
+
+    if tpl == "Co-Existence":
+        return {
+            "mutation_operator": "SYMMETRIC_CO_EXISTENCE_MUTATION",
+            "tau_plus_story": (
+                f"Case A (Compliant Trace τ+): Both {desc_a}{cond_clause} AND {desc_b} occurred in the same process instance "
+                f"(in either order: A before B or B before A)."
+            ),
+            "tau_minus_story": (
+                f"Counterfactual Case B (Mutant Trace τ-): Either {desc_a}{cond_clause} occurred WITHOUT {desc_b}, "
+                f"OR {desc_b} occurred WITHOUT {desc_a} in the process instance."
+            ),
+            "tau_asymmetry_story": (
+                f"Case C (Bidirectional Symmetry & Order-Insensitivity Check): Under Co-Existence, {desc_b} alone WITHOUT {desc_a} "
+                f"is STRICTLY FLAGGED AS A VIOLATION (unlike one-way Responded Existence), AND order does not matter (B before A is ALLOWED)."
+            ),
+        }
+
+    if tpl == "Succession":
+        return {
+            "mutation_operator": "BIDIRECTIONAL_SUCCESSION_MUTATION",
+            "tau_plus_story": (
+                f"Case A (Compliant Trace τ+): {desc_a}{cond_clause} occurred on Day 1 and {desc_b} occurred afterward on Day 2."
+            ),
+            "tau_minus_story": (
+                f"Counterfactual Case B (Mutant Trace τ-): Either {desc_a}{cond_clause} occurred without subsequent {desc_b}, "
+                f"OR {desc_b} occurred without prior {desc_a}."
+            ),
+            "tau_asymmetry_story": (
+                f"Case C (Strict Bidirectional Ordering Check): Under Succession, BOTH 'A without B' AND 'B without prior A' are VIOLATIONS."
+            ),
+        }
+
+    if tpl == "Not Succession":
+        return {
+            "mutation_operator": "FORBIDDEN_SUCCESSION_MUTATION",
+            "tau_plus_story": (
+                f"Case A (Compliant Trace τ+): Either {desc_b} occurred before {desc_a}{cond_clause}, or only one of them occurred."
+            ),
+            "tau_minus_story": (
+                f"Counterfactual Case B (Mutant Trace τ-): {desc_a}{cond_clause} occurred first and {desc_b} occurred afterward."
             ),
         }
 
@@ -332,6 +403,32 @@ def generate_counterfactual_trace_mutant(
                 f"{desc_a} (or never executed {desc_a} at all)."
             ),
         }
+    if tpl == "End":
+        return {
+            "mutation_operator": "MISSING_END_MUTATION",
+            "tau_plus_story": (
+                f"Case A (Compliant Trace τ+): The process instance ended with {desc_a} as its very last event."
+            ),
+            "tau_minus_story": (
+                f"Counterfactual Case B (Mutant Trace τ-): Another event occurred after {desc_a} at the end of the process instance "
+                f"(or {desc_a} never occurred as the final step)."
+            ),
+        }
+    if tpl == "AtMostOne":
+        return {
+            "mutation_operator": "REPEATED_AT_MOST_ONE_MUTATION",
+            "tau_plus_story": (
+                f"Case A (Compliant Trace τ+): Activity {desc_a}{cond_clause} occurred 0 times or exactly 1 time in the process instance."
+            ),
+            "tau_minus_story": (
+                f"Counterfactual Case B (Mutant Trace τ-): Activity {desc_a}{cond_clause} was executed TWICE (2 or more times) "
+                f"in the same process instance."
+            ),
+            "tau_asymmetry_story": (
+                f"Case C (Zero-Occurrence Permissibility Check): Under AtMostOne, a trace where {desc_a} occurs 0 times IS ALLOWED AS COMPLIANT "
+                f"(unlike AtLeastOne/Existence which requires >= 1 occurrence)."
+            ),
+        }
     return {
         "mutation_operator": "MISSING_EXISTENCE_MUTATION",
         "tau_plus_story": (
@@ -354,6 +451,7 @@ def verify_via_counterfactual_probing(
     llm_client: Any,
     rule_meta: Optional[Dict[str, Any]] = None,
     process_schema: Optional[Dict[str, Any]] = None,
+    domain: str = "financial",
 ) -> Tuple[bool, str]:
     """
     Kiểm chứng Ngữ nghĩa bằng Đột biến Vết Đối chứng (Counterfactual Trace Mutation Probing):
@@ -362,7 +460,7 @@ def verify_via_counterfactual_probing(
       3. Đưa $(\tau^+, \tau^-)$ cùng điều khoản luật cho Thẩm phán Độc lập (Blind Legal Judge) phán xử.
     """
     norm_ast = _normalize_rule_fields(compiled_rule)
-    verbalized_rule = verbalize_declare_ast(norm_ast)
+    verbalized_rule = verbalize_declare_ast(norm_ast, domain=domain)
 
     # Bước 0: Nếu Bộ biên dịch Deontic MDE ở Giai đoạn 1 đã chặn điều khoản Miễn trừ (EXEMPTION) hoặc Thiếu thuộc tính Log (Φ)
     if compiled_rule.get("deontic_baseless_reason"):
@@ -384,18 +482,19 @@ def verify_via_counterfactual_probing(
         if policy_req:
             policy_context = f'- Bank Operational Policy Requirement: "{policy_req}"\n'
 
-    # Bước 1: Kiểm tra tính có căn cứ của các con số định lượng bằng Regex (100% tất định, 0 API call)
-    ok_num, num_verdict, num_diag = verify_generic_numeric_entities(
-        norm_ast, retrieved_chunk, policy_text=policy_req
-    )
-    if not ok_num and num_verdict and num_diag:
-        return (
-            False,
-            f"[Counterfactual Semantic {num_verdict}]: {num_diag} (Back-translation: {verbalized_rule})",
+    # Bước 1: Kiểm tra tính có căn cứ của các con số định lượng bằng Regex (chỉ áp dụng cho miền pháp lý tài chính có điều khoản + chính sách)
+    if domain != "generic":
+        ok_num, num_verdict, num_diag = verify_generic_numeric_entities(
+            norm_ast, retrieved_chunk, policy_text=policy_req
         )
+        if not ok_num and num_verdict and num_diag:
+            return (
+                False,
+                f"[Counterfactual Semantic {num_verdict}]: {num_diag} (Back-translation: {verbalized_rule})",
+            )
 
-    # Nạp process_schema nếu chưa truyền vào
-    if not process_schema:
+    # Nạp process_schema nếu chưa truyền vào (chỉ cho miền financial)
+    if not process_schema and domain != "generic":
         schema_path = Path("data/processed/process_schema.json")
         if schema_path.exists():
             try:
@@ -404,31 +503,64 @@ def verify_via_counterfactual_probing(
             except Exception:
                 pass
 
-    mutants = generate_counterfactual_trace_mutant(norm_ast, process_schema=process_schema)
+    mutants = generate_counterfactual_trace_mutant(norm_ast, process_schema=process_schema, domain=domain)
     asym_line = (
         f"\n  3. {mutants['tau_asymmetry_story']}"
         if mutants.get("tau_asymmetry_story")
         else ""
     )
 
-    schema_context = ""
-    if process_schema and isinstance(process_schema, dict):
-        act_descs = process_schema.get("activity_descriptions") or {}
-        schema_lines = []
-        if isinstance(act_descs, dict) and act_descs:
-            schema_lines.extend([f"  - `{k}`: {v}" for k, v in act_descs.items()])
-        ev_attrs = process_schema.get("event_attributes") or {}
-        cand_attr = norm_ast.get("activation_attr")
-        if cand_attr and isinstance(ev_attrs, dict) and cand_attr in ev_attrs:
-            app_acts = ev_attrs[cand_attr].get("applicable_activities") or []
-            if app_acts:
-                schema_lines.append(
-                    f"  - Attribute Domain Ownership: `{cand_attr}` is ONLY logged on activities {app_acts} in the schema."
-                )
-        if schema_lines:
-            schema_context = "- Event Log Activity Data Dictionary:\n" + "\n".join(schema_lines) + "\n"
+    if domain == "generic":
+        judge_prompt = f"""You are an independent Declarative Process Mining Logic Judge performing Counterfactual Trace Mutation Probing.
+Read the natural-language process constraint sentence and evaluate whether the candidate DECLARE constraint faithfully captures its exact semantics using the synthetic counterfactual trace scenarios (Case A: τ+, Counterfactual Case B: τ-, and Case C boundary/asymmetry check if shown):
+- Process Constraint Sentence: "{retrieved_chunk['text']}"
+- Candidate DECLARE Constraint: {norm_ast['template_name']}({norm_ast['activation_activity']}{', ' + str(norm_ast['target_activity']) if norm_ast.get('target_activity') else ''})
+- Back-translated Meaning: "{verbalized_rule}"
+- Synthetic Trace Suite ({mutants['mutation_operator']}):
+  1. {mutants['tau_plus_story']}
+  2. {mutants['tau_minus_story']}{asym_line}
 
-    judge_prompt = f"""You are an independent EU Financial Law Judge performing Counterfactual Trace Mutation Probing.
+Evaluation Checklist:
+1. Template & Direction Accuracy:
+   - Distinguish Precedence(A, B) [A must precede B; A without B allowed] vs Response(A, B) [A triggers B afterwards; B without A allowed] vs ChainPrecedence / ChainResponse [immediate adjacency with NO intervening step].
+   - Distinguish RespondedExistence(A, B) [one-way: if A then B anywhere; B without A allowed] vs CoExistence(A, B) [two-way symmetric: both or neither in any order] vs Response/Precedence [order-sensitive].
+   - Distinguish NotCoExistence(A, B) [symmetric mutual exclusion] vs Init(A) [very first step] vs End(A) [very last step] vs AtLeastOne/Existence(A) [>= 1 time] vs AtMostOne(A) [<= 1 time, 0 allowed, 2+ violates].
+   - Check argument order (A, B): e.g., "Before B, A must occur" is Precedence(A, B) (NOT Precedence(B, A)!). "A happens right after B" is ChainResponse(B, A).
+2. Activity Naming Fidelity:
+   - Check that the extracted activity name(s) accurately reflect the action(s) in the sentence (concise CamelCase verb-noun phrase).
+3. Verdict:
+   - Set `verdict: "EQUIVALENT"`, `case_a_complies: true`, `case_b_violates: true`, `is_unsupported_clause: false` ONLY if the template, argument order, and activity meaning faithfully match the sentence.
+   - If temporal direction or argument order is inverted, set `verdict: "REVERSED_ORDER"`, `case_a_complies: false`, `case_b_violates: false`.
+   - If the wrong template was chosen (e.g., Response instead of RespondedExistence/CoExistence/ChainResponse, or Existence instead of Init/End/AtMostOne), set `verdict: "SEMANTIC_MISMATCH"`, `case_a_complies: false`, `case_b_violates: false`.
+
+Return strictly JSON:
+{{
+  "case_a_complies": true | false,
+  "case_b_violates": true | false,
+  "is_unsupported_clause": false,
+  "verdict": "EQUIVALENT" | "REVERSED_ORDER" | "SEMANTIC_MISMATCH",
+  "explanation": "..."
+}}
+"""
+    else:
+        schema_context = ""
+        if process_schema and isinstance(process_schema, dict):
+            act_descs = process_schema.get("activity_descriptions") or {}
+            schema_lines = []
+            if isinstance(act_descs, dict) and act_descs:
+                schema_lines.extend([f"  - `{k}`: {v}" for k, v in act_descs.items()])
+            ev_attrs = process_schema.get("event_attributes") or {}
+            cand_attr = norm_ast.get("activation_attr")
+            if cand_attr and isinstance(ev_attrs, dict) and cand_attr in ev_attrs:
+                app_acts = ev_attrs[cand_attr].get("applicable_activities") or []
+                if app_acts:
+                    schema_lines.append(
+                        f"  - Attribute Domain Ownership: `{cand_attr}` is ONLY logged on activities {app_acts} in the schema."
+                    )
+            if schema_lines:
+                schema_context = "- Event Log Activity Data Dictionary:\n" + "\n".join(schema_lines) + "\n"
+
+        judge_prompt = f"""You are an independent EU Financial Law Judge performing Counterfactual Trace Mutation Probing.
 Read the EU Directive 2008/48/EC legal clause, the operational policy requirement, and evaluate the synthetic counterfactual scenarios (Case A: τ+, Counterfactual Case B: τ-, and Case C boundary/asymmetry check if shown):
 - Original Legal Clause ({retrieved_chunk['article_id']}): "{retrieved_chunk['text']}"
 {policy_context}{schema_context}- Candidate Constraint Summary: "{verbalized_rule}"

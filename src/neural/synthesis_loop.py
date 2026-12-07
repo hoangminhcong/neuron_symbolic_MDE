@@ -149,6 +149,7 @@ def generate_with_three_layer_defense_loop(
     log_df: pd.DataFrame,
     llm_client: Any,
     max_retry: int = 5,
+    behavioral_mode: str = "strict",
 ) -> Dict[str, Any]:
     """
     Vòng lặp Tự sửa Hợp nhất (Behavioral-Aware Deontic MDE + Counterfactual Probing + Declare4Py):
@@ -190,13 +191,18 @@ def generate_with_three_layer_defense_loop(
     ]
 
     verification_trace: List[Dict[str, Any]] = []
+    warned_behavioral_signatures: set = set()
 
     for attempt in range(1, max_retry + 1):
         raw_response = llm_client.chat(messages=messages, temperature=0.0)
 
         # --- GIAI ĐOẠN 2: Behavioral-Aware Deontic MDE Compiler & Process Schema Validation ---
         is_l12_valid, l12_res = validate_and_compile_deontic_or_ast(
-            raw_response, process_schema, retrieved_chunk
+            raw_response,
+            process_schema,
+            retrieved_chunk,
+            behavioral_mode=behavioral_mode,
+            warned_behavioral_signatures=warned_behavioral_signatures,
         )
         if not is_l12_valid:
             feedback_msg = str(l12_res)
@@ -326,6 +332,8 @@ def generate_with_three_layer_defense_loop(
             "ast": ast_dict,
             "declare4py": ast_obj.to_declare4py_dict(),
             "conformance_report": l3_report,
+            "normative_override_applied": bool(l12_res.get("normative_override_applied", False)),
+            "behavioral_advisory_warning": l12_res.get("behavioral_advisory_warning"),
             "verification_trace": verification_trace,
         }
 

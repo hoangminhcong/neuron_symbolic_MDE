@@ -1,0 +1,335 @@
+% Springer LNCS Manuscript (<= 12 pages including references)
+% Drop-in compatible with Overleaf's official Springer LNCS template (llncs.cls + splncs04.bst)
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+
+\begin{document}
+
+\title{Behavioral-Aware Deontic MDE and Counterfactual Probing for Trustworthy Neuro-Symbolic Business Process Compliance}
+\titlerunning{Behavioral-Aware Deontic MDE for Process Compliance}
+
+\author{First Author\inst{1}\orcidID{0000-0000-0000-0000} \and
+Second Author\inst{1}\orcidID{0000-0000-0000-0000} \and
+Third Author\inst{1}\orcidID{0000-0000-0000-0000}}
+
+\authorrunning{F. Author et al.}
+
+\institute{Department of Computer Science, University Name, City, Country\\
+\email{\{first.author, second.author, third.author\}@university.edu}}
+
+\maketitle
+
+\begin{abstract}
+Automating business process compliance checking from statutory text over real-world event logs requires bridging unstructured legal prose and formal temporal logic. Direct Large Language Model (LLM) approaches suffer from numeric threshold hallucinations, reversed temporal dependencies, lack of auditable evidence, and brittle handling of out-of-scope statutory exemptions. We present a \emph{Behavioral-Aware Deontic Neuro-Symbolic Pipeline} that compiles legal clauses through a Platform-Independent Deontic Model (\emph{Deontic PIM}) into executable DECLARE constraints grounded in a Process Behavioral Profile mined directly from the event log. A Counterfactual Trace Mutation Prober verifies synthesized rules via synthetic compliant/violating trace pairs and a blind semantic judge, feeding a Counterexample-Guided Inductive Synthesis (CEGIS) self-correction loop, while a three-valued epistemic safety guard ($\Phi$) separates \textsc{Entailed}, \textsc{Contradicted}, and \textsc{Baseless} verdicts with post-hoc citation grounding. On EU Directive 2008/48/EC and BPI Challenge 2017 across three open-weight LLMs (20B, 27B, 120B), our pipeline achieves 100.0\% executable rules, 0.0\% causal direction reversals, 100.0\% trace-safety detection, 4.2\,ms/trace symbolic checking, and 0.8391 held-out Macro-F1 (+0.1938 over one-shot LLM-to-DECLARE). On external public benchmarks (\emph{Text2Declare} and van der Aa et al.'s V1/V2) with zero GPU fine-tuning, our Deontic PIM compiler maintains 0.0\% direction reversals and reaches 97.78\% template accuracy (F1\,=\,0.9278) on V2, surpassing both rule-based NLP and supervised fine-tuned Gemma-7b.
+
+\keywords{Neuro-Symbolic AI \and Business Process Compliance \and Deontic Model-Driven Engineering \and DECLARE \and Counterfactual Probing.}
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Organizations in regulated sectors such as banking and public administration must audit tens of thousands of historical process executions against complex statutory regulations~\cite{vanderaalst2016process}. Declarative process languages such as DECLARE~\cite{pesic2007declare}, grounded in Linear Temporal Logic on Finite Traces ($\text{LTL}_f$)~\cite{degiacomo2013ltlf}, offer deterministic verification over event logs~\cite{donadello2022declare4py}, yet manually translating legal statutes into formal constraints remains costly and error-prone. While Large Language Models (LLMs) combined with Retrieval-Augmented Generation (RAG)~\cite{lewis2020rag} accelerate regulatory text interpretation, end-to-end LLM auditing exhibits four critical trustworthiness failures: (i) \emph{deontic direction inversion}, where discretionary rights are mistranslated as mandatory obligations; (ii) \emph{log-ungrounded synthesis}, producing activities, adjacency edges, or attribute guards infeasible in the target process; (iii) \emph{numeric and scope hallucinations} on statutory exemptions or missing log evidence; and (iv) \emph{unverifiable rationales} lacking auditable trace anchors.
+
+Consider a concrete running example from \textbf{Article~14(1)} of the EU Consumer Credit Directive 2008/48/EC~\cite{eu2008directive}: \emph{``The consumer shall have a period of 14 calendar days in which to withdraw from the credit agreement.''} Because ``shall have'' expresses a discretionary \emph{permission right} rather than a mandatory response, a naive LLM frequently emits $\text{Response}(\text{O\_Sent}, \text{A\_Cancelled}, \le 14\text{d})$, falsely flagging every non-cancelled loan as non-compliant. The true declarative specification is $\text{Precedence}(\text{O\_Sent}, \text{A\_Cancelled}, \le 14\text{d})$: cancellation is only admissible within 14 days \emph{after} the offer is dispatched, without forcing cancellation to occur. Conversely, statutory exemptions (e.g., Article~16(4) early-repayment thresholds) or traces missing required attributes cannot yield a binary compliant/violating decision and must be abstained as \textsc{Baseless}.
+
+This paper investigates three research questions:
+\textbf{RQ1 (Semantic Fidelity):} To what extent do behavioral-aware deontic compilation and counterfactual probing eliminate direction reversals and semantic errors in legal-to-DECLARE synthesis?
+\textbf{RQ2 (End-to-End Compliance, Generalization, and XAI):} How does each pipeline component contribute to three-valued compliance accuracy, cross-model robustness (20B--120B), runtime efficiency, and grounded audit explanations on unseen held-out rules?
+\textbf{RQ3 (Cross-Domain Zero-FT Generalization):} How effectively does our open-vocabulary Deontic PIM compiler generalize outside finance on external public benchmarks without supervised GPU fine-tuning?
+
+We make three primary contributions:
+\begin{enumerate}
+    \item \textbf{Behavioral-Aware Deontic MDE Compiler:} Grounded in Model-Driven Engineering~\cite{schmidt2006mde} and deontic logic~\cite{governatori2005deontic}, we decouple normative extraction (\emph{Deontic PIM}) from deterministic $\text{LTL}_f$/DECLARE compilation (\emph{PSM}) guarded by a Process Behavioral Profile~\cite{weidlich2011behavioral} mined from the event log, directly realizing the open log-feedback alignment challenge (RQ3) posed by Gianola and Zerva~\cite{gianola2025compliance}.
+    \item \textbf{Counterfactual Probing, CEGIS Self-Correction, and Three-Valued Guard $\Phi$:} We introduce a numeric entity guard and counterfactual trace mutation prober ($\tau^+/\tau^-/\text{Case C}$) coupled with a blind judge to iteratively repair faulty rules, followed by a three-valued epistemic guard ($\Phi$) and post-hoc citation grounding for auditable explanations.
+    \item \textbf{Two-Tier Empirical Evaluation:} We construct a leak-free stratified benchmark over EU Directive 2008/48/EC and BPI Challenge 2017~\cite{vandongen2017bpic} (30 rules, 300 cases, 74.7\% unaltered real traces) across three LLMs, and validate zero-fine-tuning generalization on 295 public sentences across \emph{Text2Declare}~\cite{park2026text2declare} and van der Aa et al.'s V1/V2~\cite{vanderaa2019extracting}, including a controlled prompt-vs.-architecture ablation.
+\end{enumerate}
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+Recent work at the intersection of LLMs, declarative process modeling, and compliance checking falls into two main streams. First, \emph{NL-to-Declarative Constraint Extraction} translates textual process rules into DECLARE or LTL specifications. Early rule-based NLP by van der Aa et al.~\cite{vanderaa2019extracting} relied on syntactic dependency patterns that degrade on diverse phrasing. Modern LLM studies include Fionda et al.~\cite{fionda2025fluent}, who evaluate bidirectional NL$\leftrightarrow$DECLARE/$\text{LTL}_f$ fluency on synthetic models without real event logs or rule traps; Req2LTL~\cite{ma2025req2ltl}, which decomposes software requirements through an intermediate hierarchy (\emph{OnionL}) into LTL (88.4\% semantic accuracy) but targets reactive software without process behavioral profiles; and \emph{Text2Declare}~\cite{park2026text2declare}, which LoRA fine-tunes decoder-only LLMs (e.g., Gemma-7b) on 969 sentence--constraint pairs across 11 DECLARE templates, requiring GPU training ($\ge 16$\,GB) and stopping short of event-log compliance verification. General LLM process benchmarks such as PM-LLM-Benchmark~\cite{berti2024pmllm} confirm substantial variance in out-of-the-box declarative reasoning.
+
+Second, \emph{LLM-Assisted and Neuro-Symbolic Business Process Compliance} couples language models with formal verification over process artifacts. Mustroph et al.~\cite{mustroph2023verifying} use GPT-4 to preprocess textual resource requirements into resource compliance patterns verified on event logs, without deontic modality compilation, counterfactual rule repair, or three-valued abstention. Gianola and Zerva~\cite{gianola2025compliance} propose a four-stage hybrid LLM+RAG+symbolic position paper for public administration and explicitly raise an open research question (RQ3) on whether process models or event logs can act as feedback mechanisms to align LLM outputs with true compliance behavior—a gap left unimplemented. Most closely related in system philosophy, PC-VERA~\cite{loebbecke2026pcvera} integrates LLM constraint extraction (to ASTs), deterministic intertwined traversal against Process Structure Trees (PSTs) with XES logging, and LLM-based \emph{process model repair} within CPEE. Whereas PC-VERA repairs \emph{non-compliant process models}, our framework addresses the complementary problem of repairing \emph{erroneous LLM-synthesized legal rules} via behavioral profiles and counterfactual probing while guaranteeing three-valued epistemic safety ($\Phi$) against statutory traps. Table~\ref{tab:related} summarizes our architectural positioning.
+
+\begin{table}[t]
+\centering
+\caption{Architectural positioning against recent literature (2023--2026). Symbols: \checkmark~full support, $\circ$~partial/proposed, $\times$~unsupported. *Quantitatively benchmarked in Section~\ref{sec:ext_eval}.}
+\label{tab:related}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Work (Year)} & \textbf{Legal} & \textbf{Deontic} & \textbf{Zero-FT} & \textbf{Behav.} & \textbf{Counterf.} & \textbf{Event} & \textbf{3-Val $\Phi$} & \textbf{Grounded} \\
+ & \textbf{Statute} & \textbf{PIM/IR} & \textbf{(0h GPU)} & \textbf{Profile} & \textbf{Rule Fix} & \textbf{Log} & \textbf{\& Traps} & \textbf{XAI} \\
+\midrule
+Fionda et al.~\cite{fionda2025fluent} (2025) & $\times$ & $\times$ ($\text{LTL}_f$) & \checkmark & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+Req2LTL~\cite{ma2025req2ltl} (2025) & $\times$ & $\circ$ (OnionL) & \checkmark & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+Text2Declare*~\cite{park2026text2declare} (2026) & $\times$ & $\times$ & $\times$ (LoRA) & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+Mustroph et al.~\cite{mustroph2023verifying} (2023) & $\circ$ & $\circ$ (RC Pat.) & \checkmark & $\circ$ (Res.) & $\times$ & \checkmark & $\times$ & $\times$ \\
+Gianola \& Zerva~\cite{gianola2025compliance} (2025) & \checkmark (Pos.) & $\circ$ (Pos.) & \checkmark (Pos.) & $\circ$ (RQ3) & $\times$ & $\times$ (Pos.) & $\times$ & $\circ$ (Pos.) \\
+PC-VERA~\cite{loebbecke2026pcvera} (2026) & $\circ$ & $\circ$ (AST) & \checkmark & $\circ$ (PST) & $\circ$ (Proc.) & \checkmark (XES) & $\times$ & $\circ$ (XES) \\
+\midrule
+\textbf{Proposed Pipeline} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Behavioral-Aware Deontic Neuro-Symbolic Framework}
+\label{sec:method}
+
+Figure~\ref{fig:arch} illustrates our unified four-stage architecture, which replaces static class-diagram checking with a behavioral-aware Model-Driven Engineering (MDE) compilation and counterfactual verification loop.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_architecture.pdf}
+\caption{Overview of the four-stage Behavioral-Aware Deontic Neuro-Symbolic Pipeline, illustrating CEGIS self-correction feedback, zero-retry abstention for statutory/schema traps, and the running example from EU Directive 2008/48/EC Article~14(1).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Preliminaries and Process Behavioral Profile}
+\label{sec:prelim}
+
+Let an event log $\mathcal{L} = \{\sigma_1, \dots, \sigma_N\}$ be a finite set of process instances (traces), where each trace $\sigma = \langle e_1, \dots, e_k \rangle$ is a chronologically ordered sequence of events. Each event $e_i$ carries an activity label $\text{act}(e_i) \in \mathcal{A}$, a timestamp $\text{ts}(e_i) \in \mathbb{R}_{\ge 0}$, and a partial attribute valuation $\text{val}(e_i, x)$ over schema attributes $x \in \mathcal{X}$. Crucially, to preserve strict temporal causality during log loading, missing attribute values are propagated strictly forward via causal forward-fill ($\text{ffill}$) and never backward-filled ($\text{bfill}$).
+
+A declarative constraint $c \in \mathcal{C}$ is an extended DECLARE formula~\cite{pesic2007declare,donadello2022declare4py} over $\text{LTL}_f$, parameterized by a template $\tau \in \mathcal{T}$ (unary: \textsf{Existence}, \textsf{Absence}, \textsf{AtMostOne}, \textsf{Init}, \textsf{End}; binary: \textsf{Response}, \textsf{Precedence}, \textsf{Chain Response}, \textsf{Chain Precedence}, \textsf{Responded Existence}, \textsf{Co-Existence}, \textsf{Not Response}, \textsf{Not Precedence}, \textsf{Not Co-Existence}), an activation activity $a \in \mathcal{A}$, an optional target $b \in \mathcal{A}$, an optional data guard $g = (x, \text{op}, v)$, and an optional time window $[t_{\min}, t_{\max}]$ in days.
+
+In Stage~1, we segment the regulatory document into statutory chunks $\mathcal{D}$ (77 clauses for Directive 2008/48/EC) and deterministically mine a \emph{Process Behavioral Profile} $\mathcal{B}(\mathcal{L}) = (\text{DFG}, \text{Ord}, \text{Co}, \text{Avail})$ directly from $\mathcal{L}$ (extending~\cite{weidlich2011behavioral}) without injecting any legal keywords into activity descriptions:
+\begin{itemize}
+    \item \textbf{Directly-Follows Graph} $\text{DFG}(a, b) = |\{\sigma \in \mathcal{L} \mid \exists i: \text{act}(e_i)=a \land \text{act}(e_{i+1})=b\}|$.
+    \item \textbf{Directional Ordering Ratio} $\text{Ord}(a \prec b) = \frac{|\{\sigma \mid a,b \in \sigma \land \text{first}(a) < \text{first}(b)\}|}{|\{\sigma \mid a,b \in \sigma\}|}$.
+    \item \textbf{Co-Occurrence Rate} $\text{Co}(a, b) = \frac{|\{\sigma \mid a,b \in \sigma\}|}{\min(|\{\sigma \mid a \in \sigma\}|,\,|\{\sigma \mid b \in \sigma\}|)}$.
+    \item \textbf{Causal Attribute Availability} $\text{Avail}(a, x)$: the fraction of occurrences of $a$ where attribute $x$ is causally populated at or before $a$ under $\text{ffill}$.
+\end{itemize}
+
+\subsection{Deontic PIM Synthesis and Behavioral-Aware M2M Compilation}
+\label{sec:compiler}
+
+Given a policy query $q$, Stage~2 retrieves the top-$k$ statutory clauses via BM25~\cite{robertson2009bm25} alongside $\mathcal{B}(\mathcal{L})$ and prompts an LLM at temperature $T=0.0$ using grammar-constrained JSON decoding to emit a \emph{Deontic Normative Frame} (Deontic PIM):
+\begin{equation}
+\text{PIM} = (\text{art}, \mu, \rho, a, b, g, t_{\max}, u)
+\end{equation}
+where $\mu \in \{\textsc{Obligation}, \textsc{Prohibition}, \textsc{Permission\_Right}, \textsc{Exemption}\}$ is the deontic modality, $\rho$ is the canonical temporal relation (6 core relations in closed-schema legal auditing; extended to 11 relations in open-vocabulary mode), $a, b$ are anchor/consequent activities, $g$ and $t_{\max}$ are optional data/time bounds, and $u \in \{\top, \bot\}$ flags unsupported clauses.
+
+A deterministic Model-to-Model (M2M) compiler $\mathcal{M}(\text{PIM}, \mathcal{B}(\mathcal{L})) \to \text{PSM} \cup \{\textsc{Baseless}, \textsc{Diag}\}$ transforms the PIM into a Declare4Py-executable AST (\emph{PSM}) under five formal behavioral guards:
+\begin{enumerate}
+    \item \textbf{Deontic-Temporal Modality Compilation:} $\mu = \textsc{Exemption}$ or $u=\top$ immediately triggers a \emph{zero-retry} \textsc{Baseless} abstention (blocking out-of-scope statutory exemptions). $\mu = \textsc{Prohibition}$ deterministically maps unary conditions to \textsf{Absence}, responses to \textsf{Not Response}, prerequisites to \textsf{Not Precedence}, and exclusions to \textsf{Not Co-Existence}. Crucially, $\mu = \textsc{Permission\_Right}$ combined with a response relation automatically compiles to \textsf{Precedence}$(a,b)$ (or \textsf{Chain Precedence} when immediate), mathematically preventing discretionary rights (e.g., Article~14(1) withdrawal) from inverting into mandatory obligations.
+    \item \textbf{Direct DFG Adjacency Guard:} Any immediate chain template (\textsf{Chain Precedence} or \textsf{Chain Response}) requires $\text{DFG}(a, b) > 0$ in $\mathcal{B}(\mathcal{L})$; otherwise the compiler rejects the frame with diagnostic feedback suggesting non-immediate \textsf{Precedence}/\textsf{Response}.
+    \item \textbf{Strict Causal Direction Invariant:} If $\text{Ord}(b \prec a) \ge 0.99$ (with support $\ge 50$ cases), any forward ordering \textsf{Precedence}$(a,b)$/\textsf{Response}$(a,b)$ is rejected as a \emph{Causal Direction Inversion}. Similarly, \textsf{Not Precedence}$(a,b)$ when $\text{Ord}(b \prec a) \ge 0.99$ is rejected as a \emph{Vacuous Reversed Prohibition}.
+    \item \textbf{Behavioral Mutual-Exclusion \& Lifecycle Co-Occurrence:} Positive co-occurrence rules over mutually exclusive branches ($\text{Co}(a,b) \le 0.01$) and \textsf{Not Co-Existence} over lifecycle invariants ($\text{Co}(a,b) \ge 0.99$ bilaterally) are rejected prior to execution.
+    \item \textbf{Schema \& Causal Attribute Availability:} Every referenced activity and attribute is validated against the mined schema; unmapped attributes missing from $\mathcal{X}$ (e.g., early-repayment fee in R27) trigger immediate zero-retry \textsc{Baseless} abstention, while attributes causally unavailable at $a$ ($\text{Avail}(a,x) = 0$) return a diagnostic hint naming the earliest event where $x$ becomes available.
+\end{enumerate}
+
+\subsection{Counterfactual Trace Mutation Probing and CEGIS Loop}
+\label{sec:probing}
+
+A syntactically valid and log-feasible DECLARE rule can still misrepresent the legal text (e.g., wrong numeric threshold or swapped activity roles). Stage~3 therefore applies three deterministic-plus-semantic verification gates:
+\begin{itemize}
+    \item \textbf{Numeric Entity Guard:} Before probing, every numerical threshold in $g$ or $t_{\max}$ (normalized across calendar days, months, and years) is matched against numeric entities actually present in the retrieved statutory clause. Hallucinated constants absent from the statute trigger either a threshold-mismatch retry or \textsc{Baseless} rejection.
+    \item \textbf{Counterfactual Trace Mutation Probing:} For each DECLARE template, deterministic mutation operators synthesize three concrete narrative test cases from the candidate AST: a \emph{compliant trace} $\tau^+$, a \emph{minimally violating mutant trace} $\tau^-$ (e.g., prerequisite omission/inversion for \textsf{Precedence}, deadline exceedance $t_{\max}+1$ for timed rules, or attribute boundary violation $v-\epsilon$), and an \emph{asymmetry probe} (Case~C: $a$ occurs without $b$) distinguishing \textsf{Precedence} from \textsf{Response}. A \emph{Blind Semantic Judge} LLM receives \emph{only} the retrieved legal clause and the narrative trace stories—without seeing the DECLARE formula—and evaluates whether $\tau^+$ complies and $\tau^-$ violates the statute. Any disagreement returns a structured diagnostic to Stage~2, driving a CEGIS self-correction loop~\cite{solarlezama2008cegis} for at most 5 rounds.
+    \item \textbf{Log-Grounded Vacuity Check \& Symbolic Execution:} Verified ASTs are checked for non-vacuous activation over $\mathcal{L}$ and executed deterministically via Declare4Py~\cite{donadello2022declare4py}.
+\end{itemize}
+
+\subsection{Three-Valued Epistemic Safety Guard ($\Phi$) and Grounded XAI}
+\label{sec:guard_xai}
+
+Standard binary conformance checking silently labels traces with missing attributes or inapplicable preconditions as compliant (vacuous truth). In Stage~4, we enforce a three-valued epistemic guard $\Phi(\sigma, c)$:
+\begin{equation}
+\text{Verdict}(\sigma, c) =
+\begin{cases}
+\textsc{Baseless}, & \text{if } c \text{ abstained (rule/schema trap) or } \neg\Phi(\sigma, c) \\
+\textsc{Entailed}, & \text{if } \Phi(\sigma, c) \land \sigma \models_{\text{LTL}_f} c \\
+\textsc{Contradicted}, & \text{if } \Phi(\sigma, c) \land \sigma \not\models_{\text{LTL}_f} c
+\end{cases}
+\end{equation}
+where $\Phi(\sigma, c)$ requires both trace applicability (existence of relevant activation/target scope when required) and non-null availability of every attribute referenced in $g$. Every verdict is packaged into a deterministic \emph{Justification Tree} binding the statutory article ID, compiled DECLARE formula, exact trace timestamps, Minimal Correction Subset (MCS), and counterexample snapshot. An LLM renders this tree into a natural-language audit report at $T=0.0$, which must pass a \emph{Post-hoc Grounding Guard} verifying exact fidelity of \texttt{case\_id}, verdict polarity (blocking negation flips), cited Article numbers, temporal deltas, and activity names (with 1 repair pass if ungrounded).
+
+% =============================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+We evaluate our framework across two complementary tiers designed to avoid data leakage, schema leakage, and cherry-picking.
+
+\textbf{Tier 1 — End-to-End Legal Compliance (EU Directive 2008/48/EC + BPIC 2017):}
+We use the BPI Challenge 2017 loan application log~\cite{vandongen2017bpic} (31,509 cases, $>$1.2M events, 26 activities) paired with 77 extracted clauses of EU Directive 2008/48/EC~\cite{eu2008directive}. We constructed 30 normative and adversarial rules (\texttt{R01--R30}) stratified strictly into \texttt{DEV} (15 rules, 150 cases) and unseen \texttt{HELDOUT\_TEST} (15 rules, 150 cases) with \emph{zero rule-signature overlap} and \emph{zero case-ID overlap} (300 unique cases total: 100 \textsc{Entailed}, 100 \textsc{Contradicted}, 100 \textsc{Baseless}). Rules span three complexity tiers: Tier~1 control-flow (\texttt{R01--R12}, 12 rules), Tier~2 temporal/data-aware (\texttt{R13--R22}, 10 rules), and Tier~3 adversarial traps (\texttt{R23--R30}, 8 rules: 6 subtle rule/schema traps repurposing genuine statutory numbers/articles, plus 2 trace-safety $\Phi$ traps). Overall, 224/300 (74.7\%) traces are unaltered real BPIC 2017 traces; controlled fault injection (order inversion, chain-gap insertion, deadline shift, attribute nulling) is used solely to balance rare violation subtypes, and hardened \textsf{Precedence} rules include real A-only compliant traces to penalize \textsf{Precedence}/\textsf{Response} confusion.
+
+We compare five configurations across three open-weight LLMs of distinct scales/families (\texttt{openai/gpt-oss-120b}, \texttt{qwen/qwen3.8-27b}, \texttt{openai/gpt-oss-20b}) at $T=0.0$: (1)~\emph{Baseline~1 (Vanilla RAG + Direct LLM QA)}; (2)~\emph{Baseline~2 (One-Shot LLM-to-DECLARE without Compiler/Prober)}; (3)~\emph{$-$Behavioral Deontic Compiler}; (4)~\emph{$-$Self-Correction Loop}; and (5)~\emph{Full Proposed Pipeline}. Non-executable outputs (\textsc{Crash}) are strictly penalized directly into Macro Precision/F1.
+
+\textbf{Tier 2 — External Public Benchmarks (\emph{Text2Declare} \& van der Aa V1/V2):}
+To evaluate out-of-domain generalization without fine-tuning, we activate our compiler's open-vocabulary mode (\texttt{open\_vocab=True}, 11 DECLARE templates) and generic counterfactual prober on three official public splits from \texttt{gyunamister/text2declare}~\cite{park2026text2declare}: (a)~\emph{Text2Declare} \texttt{test\_data.csv} (170 sentences, 11 templates); (b)~\emph{V1} (80 cross-domain sentences); and (c)~\emph{V2} (45 original sentences from van der Aa et al.~\cite{vanderaa2019extracting}, rich in discretionary permission clauses). To ensure strict fairness with Park et al.'s supervised Gemma-7b (trained on all 11 templates), we retain the \emph{full 11-template open vocabulary} even on V1/V2 (no shrinking to 4 templates), select 11 clean few-shot examples (1 per template) solely from the official \texttt{training\_data.csv} with programmatic zero-overlap assertion, and score verbatim with the authors' official \texttt{constraint\_evaluator.py} ($\alpha=2$ and $\alpha=4$), explicitly scoring empty outputs as 0. On \texttt{openai/gpt-oss-120b}, we run same-backbone ablations (\emph{Direct AST}, \emph{Deontic PIM Compiler}, \emph{Deontic PIM + Counterfactual}) plus a controlled confounder-separation arm (\emph{Direct AST + Permission Hint}) on V2. All API calls across all experiments are cached by SHA-256 hash for instant \texttt{--cache-only} reproduction.
+
+% =============================================================================
+\section{Evaluation Results}
+\label{sec:results}
+
+\subsection{RQ1: Semantic Synthesis Fidelity}
+\label{sec:rq1}
+
+Table~\ref{tab:rq1} reports rule-level semantic equivalence on the 22 normative rules (\texttt{R01--R22}) for \texttt{openai/gpt-oss-120b}. Even in Round~1 (before counterfactual probing), Behavioral-Aware Deontic compilation achieves \textbf{0.0\% direction reversals}, \textbf{0.0\% crashes}, \textbf{0.0\% vacuity}, and \textbf{100.0\% equivalence on Tier~2} temporal/data-aware rules. Enabling Counterfactual Probing and CEGIS self-correction lifts Tier~1 control-flow equivalence from 58.33\% to \textbf{66.67\%} (reducing wrong-activity errors from 33.33\% to 25.00\%) while maintaining 77.27\% overall equivalence (and \textbf{81.82\%} equivalence with \textbf{0.0\%} reversals on unseen \texttt{HELDOUT\_TEST} normative rules; \texttt{qwen3.8-27b} and \texttt{gpt-oss-20b} likewise achieve \textbf{0.0\%} reversals and 72.73\% / 81.82\% held-out equivalence).
+
+\begin{table}[t]
+\centering
+\caption{RQ1 Semantic synthesis fidelity on \texttt{R01--R22} (\texttt{openai/gpt-oss-120b}). ``Other'' aggregates Abstained + Crash + Vacuous (Crash\,=\,0.0\%, Vacuous\,=\,0.0\% throughout).}
+\label{tab:rq1}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Pipeline / Complexity Tier} & \textbf{Eq. (\%)$\uparrow$} & \textbf{Strong$\downarrow$} & \textbf{Weak$\downarrow$} & \textbf{Rev.$\downarrow$} & \textbf{WrongAct$\downarrow$} & \textbf{Other$\downarrow$} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{1A. Round-1 Behavioral Deontic Synthesis (without Counterfactual Probing / CEGIS)}} \\
+\quad Tier 1: Control-Flow (12 rules) & 58.33 & 0.0 & 8.33 & \textbf{0.0} & 33.33 & 0.0 \\
+\quad Tier 2: Temporal \& Data (10 rules) & \textbf{100.0} & 0.0 & 0.0 & \textbf{0.0} & 0.0 & 0.0 \\
+\quad Overall (22 rules) & 77.27 & 0.0 & 4.55 & \textbf{0.0} & 18.18 & 0.0 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{1B. Full Proposed Pipeline (Deontic Compiler + Counterfactual Probing + CEGIS)}} \\
+\quad Tier 1: Control-Flow (12 rules) & \textbf{66.67} & 0.0 & 8.33 & \textbf{0.0} & 25.00 & 0.0 \\
+\quad Tier 2: Temporal \& Data (10 rules) & 90.00 & 0.0 & 0.0 & \textbf{0.0} & 0.0 & 10.0 \\
+\quad Overall (22 rules) / \textbf{HELDOUT (11)} & 77.27 / \textbf{81.82} & 0.0 & 4.55 & \textbf{0.0} & 13.64 & 4.55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: End-to-End Compliance, Ablation, and Cross-Model Robustness}
+\label{sec:rq2}
+
+Table~\ref{tab:rq2} and Figure~\ref{fig:results}(a) present end-to-end compliance results on both the primary unseen \texttt{HELDOUT\_TEST} split (150 items) and the full 300-case benchmark across all three LLMs. Three major findings emerge:
+(1)~\emph{Substantial Gains over Baselines:} On \texttt{gpt-oss-120b}, the Full Pipeline reaches \textbf{0.8836 Macro-F1} (88.33\% Accuracy) on All~300 (+0.3304 over Vanilla RAG Baseline~1 and +0.2064 over Baseline~2) and \textbf{0.8391 Macro-F1} (84.00\% Accuracy; 89.0\% Normative Accuracy / 0.9270 Normative F1) on unseen \texttt{HELDOUT\_TEST} (+0.1938 over Baseline~2).
+(2)~\emph{Clear Component Attribution:} Removing the Behavioral Deontic Compiler (\emph{$-$Deontic}) causes a 9.33\% crash rate (10.67\% on \texttt{HELDOUT\_TEST}) and drops held-out Macro-F1 by $-0.1258$ (0.8391 $\to$ 0.7133) and Normative Equivalence from 82.0\% to 46.0\%. Disabling CEGIS self-correction (\emph{$-$SelfCorr}) preserves 100.0\% executability but reduces held-out Macro-F1 by $-0.0634$ (0.8391 $\to$ 0.7757).
+(3)~\emph{Four Cross-Model Invariants:} Across all three architectures (20B, 27B, 120B), the Full Pipeline maintains \textbf{100.0\% executable rules (0.0\% crash)}, \textbf{0.0\% direction reversals}, \textbf{100.0\% Trace Safety $\Phi$ trap detection} (\texttt{R29--R30}), and consistent held-out Macro-F1 gains over Baseline~2 (+0.0732 on 20B, +0.3497 on Qwen~27B, +0.1938 on 120B). Rule/schema trap detection (\texttt{R23--R28}) scales naturally with model reasoning capacity (15.79\% on 20B $\to$ 67.11\% on 27B $\to$ 82.89\% [5/6 traps] on 120B), confirming zero hardcoded trap shortcuts.
+
+\begin{table}[t]
+\centering
+\caption{RQ2 End-to-end compliance ablation and cross-model generalization on unseen \texttt{HELDOUT\_TEST} (150 items) and All 300 items. Trace Safety $\Phi$ is 100.0\% and Reversed is 0.0\% for Full Pipeline across all three models.}
+\label{tab:rq2}
+\scriptsize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Configuration} & \textbf{Exec$\uparrow$} & \multicolumn{2}{c}{\textbf{HELDOUT\_TEST (150)}} & \multicolumn{3}{c}{\textbf{All 300 Stratified Items}} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+ & & \textbf{(\%)} & \textbf{Acc (\%)$\uparrow$} & \textbf{Macro-F1$\uparrow$} & \textbf{Trap (\%)$\uparrow$} & \textbf{Acc (\%)$\uparrow$} & \textbf{Macro-F1$\uparrow$} \\
+\midrule
+\multirow{5}{*}{\texttt{gpt-oss-120b}}
+ & Baseline 1: Vanilla RAG QA & N/A & --- & --- & 57.0 & 55.67 & 0.5532 \\
+ & Baseline 2: One-Shot DECLARE & 90.67 & 64.67 & 0.6453 & 63.0 & 67.67 & 0.6772 \\
+ & $-$ Behavioral Deontic Compiler & 90.67 & 72.67 & 0.7133 & 76.0 & 76.00 & 0.7586 \\
+ & $-$ Self-Correction Loop (CEGIS) & 100.0 & 77.33 & 0.7757 & 87.0 & 85.00 & 0.8500 \\
+ & \textbf{Full Proposed Pipeline} & \textbf{100.0} & \textbf{84.00} & \textbf{0.8391} & \textbf{87.0} & \textbf{88.33} & \textbf{0.8836} \\
+\midrule
+\multirow{2}{*}{\texttt{qwen3.8-27b}}
+ & Baseline 2: One-Shot DECLARE & 100.0 & 62.00 & 0.4960 & 24.0 & 61.00 & 0.4878 \\
+ & \textbf{Full Proposed Pipeline} & \textbf{100.0} & \textbf{84.67} & \textbf{0.8457} & \textbf{75.0} & \textbf{86.00} & \textbf{0.8582} \\
+\midrule
+\multirow{2}{*}{\texttt{gpt-oss-20b}}
+ & Baseline 2: One-Shot DECLARE & 93.33 & 60.67 & 0.5777 & 25.0 & 58.00 & 0.5262 \\
+ & \textbf{Full Proposed Pipeline} & \textbf{100.0} & \textbf{70.00} & \textbf{0.6509} & \textbf{36.0} & \textbf{70.67} & \textbf{0.6824} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ3: Three-Valued Verdicts, Grounded XAI, and Case Studies}
+\label{sec:rq3}
+
+Table~\ref{tab:rq3} breaks down per-class diagnosis, runtime, and post-hoc explanation fidelity on \texttt{gpt-oss-120b} (All~300 cases with LLM audit generation enabled). The pipeline exhibits high class balance (F1 from 0.8767 to 0.8923), achieving \textbf{0.9535 Precision on \textsc{Contradicted}} (minimal false compliance alarms) and \textbf{0.8923 F1 on \textsc{Baseless}}. Once a rule is compiled, deterministic symbolic execution takes only \textbf{4.2\,ms/trace} on average with \textbf{0.03} average self-correction rounds, while post-hoc grounded audit narratives achieve \textbf{79.67\% Citation Fidelity} (87.0\% on \textsc{Baseless}).
+
+\textbf{Qualitative Case Studies from Trajectories:} On \texttt{R15} (Article~14(1) withdrawal right, \texttt{gpt-oss-20b}), the LLM initially emitted \textsc{Permission\_Right} paired with \textsc{Mandatory\_Response}; the M2M compiler deterministically compiled it into $\text{Precedence}(\text{O\_Sent}, \text{A\_Cancelled}, \le 14\text{d})$ in zero retries, matching ground truth. On \texttt{R05} (Article~5(1), \texttt{120B}), Counterfactual Probing caught an activity-phase error (\texttt{O\_Create Offer} vs.~\texttt{O\_Created}) via a missing-response mutant, triggering self-correction in Round~2. On \texttt{R03} (\texttt{20B}), the Behavioral DFG Adjacency and Strict Causal Inversion guards (17,228 log cases) blocked both an infeasible \textsf{Chain Response} and a reversed \textsf{Precedence} over \texttt{A\_Complete}/\texttt{O\_Accepted}.
+
+\begin{table}[t]
+\centering
+\caption{RQ3 Per-class three-valued compliance performance, symbolic runtime, and post-hoc Citation Fidelity (\texttt{openai/gpt-oss-120b}, 300 cases).}
+\label{tab:rq3}
+\scriptsize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Compliance Verdict} & \textbf{Prec.$\uparrow$} & \textbf{Rec.$\uparrow$} & \textbf{F1$\uparrow$} & \textbf{Avg Corr.$\downarrow$} & \textbf{Time (ms)$\downarrow$} & \textbf{Cit. Fid. (\%)$\uparrow$} \\
+\midrule
+\textsc{Entailed} (100 cases) & 0.8067 & 0.9600 & 0.8767 & 0.05 & 6.7 & 76.00 \\
+\textsc{Contradicted} (100 cases) & \textbf{0.9535} & 0.8200 & 0.8817 & 0.05 & 4.6 & 76.00 \\
+\textsc{Baseless} (100 cases) & 0.9158 & 0.8700 & \textbf{0.8923} & \textbf{0.00} & \textbf{1.3} & \textbf{87.00} \\
+\midrule
+\textbf{Overall (300 cases)} & \textbf{0.8920} & \textbf{0.8833} & \textbf{0.8836} & \textbf{0.03} & \textbf{4.2} & \textbf{79.67} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{External Cross-Domain Generalization (\emph{Text2Declare}, V1, and V2)}
+\label{sec:ext_eval}
+
+Our open-vocabulary compiler achieves an architectural Oracle Ceiling of 170/170 (100.0\% template accuracy; F1$_{\alpha=2}$\,=\,0.9985), 80/80 (100.0\%; 1.0000), and 45/45 (100.0\%; 0.9833) on \emph{Text2Declare}, V1, and V2, respectively. Table~\ref{tab:external} and Figure~\ref{fig:results}(b) summarize live evaluation against both published baselines and controlled same-backbone ablations:
+\begin{itemize}
+    \item \textbf{\emph{Text2Declare} (170 sentences, 11 templates):} Without GPU fine-tuning (1.0 call/sentence), \emph{Deontic PIM Compiler} attains \textbf{85.88\%} template accuracy (F1$_{\alpha=2}$\,=\,0.7882, F1$_{\alpha=4}$\,=\,0.8133), outperforming published Few-Shot CoT by \textbf{+29.41\%} and achieving \textbf{0.00\% direction reversals} (vs.~1.59\% for Direct AST and 0.79\% for Fine-tuned Gemma-7b). Excluding the single ambiguous template \textsf{RespondedExistence}—which accounts for 16/24 (66.7\%) of all errors due to synthetic phrasing conventions (e.g., \emph{``should coincide with''})—Deontic PIM reaches \textbf{94.74\% (144/152)} completely zero-shot-fine-tuned (vs.~92.11\% for Direct AST), with 100.0\% on \textsf{Precedence} and 96.43\% $\to$ 100.0\% on \textsf{Response} when Counterfactual Probing is enabled.
+    \item \textbf{External V1 (80 sentences):} Deontic PIM achieves \textbf{92.50\%} template accuracy (+38.70\% over van der Aa et al.~\cite{vanderaa2019extracting}; +2.50\% over Direct AST on 120B), F1$_{\alpha=2}$\,=\,0.7990, F1$_{\alpha=4}$\,=\,0.8413, and \textbf{0.00\%} reversals (vs.~4.62\% for Direct AST).
+    \item \textbf{External V2 (45 sentences, van der Aa et al.) \& Confounder Separation:} Rich in discretionary permissions (e.g., \emph{``Personal information of passengers can be provided after the booking of the ticket''}), V2 sharply exposes direct extraction weaknesses: Direct AST drops to 75.56\% (Rev.\,=\,7.50\%), and even supervised Fine-tuned Gemma-7b misclassifies that clause as \textsf{Response} (95.56\%, Rev.\,=\,2.50\%). Crucially, our controlled ablation separates prompt hints from architectural compilation on the exact same 120B backbone: adding an explicit permission hint to Direct AST (\emph{Direct AST + Perm. Hint}) raises accuracy from 75.56\% $\to$ 91.11\% (F1$_{\alpha=2}$: 0.8167 $\to$ 0.8833; Rev.: 0.00\%), yet leaves \textsf{Response} stuck at \textbf{71.43\%} (confusing 4/14 mandatory responses with \textsf{RespondedExistence}). Switching to the two-step \textbf{Deontic PIM Compiler} delivers an additional \textbf{+6.67\% pure architectural gain} (91.11\% $\to$ \textbf{97.78\%}, 44/45; F1$_{\alpha=2}$\,=\,\textbf{0.9278}; F1$_{\alpha=4}$\,=\,\textbf{0.9444}; \textsf{Response}\,=\,\textbf{100.0\%}; Rev.\,=\,\textbf{0.00\%}), surpassing both rule-based NLP and supervised fine-tuned Gemma-7b with 0h GPU training.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_ablation_v2.pdf}
+\caption{(a)~Cross-model Macro-F1 gains on unseen BPIC 2017 \texttt{HELDOUT\_TEST} (150 items); (b)~Confounder separation on external benchmark V2 (45 items), isolating the +6.67\% pure architectural gain of Deontic PIM compilation over Direct AST with an identical permission hint (*Gemma-7b is a 7B supervised reference).}
+\label{fig:results}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{External public benchmark comparison on \emph{Text2Declare} (170), V1 (80), and V2 (45) using verbatim \texttt{constraint\_evaluator.py} (full 11-template open vocabulary).}
+\label{tab:external}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Split} & \textbf{Method / Work} & \textbf{GPU FT?} & \textbf{TplAcc$\uparrow$} & \textbf{F1$_{\alpha=2}\uparrow$} & \textbf{F1$_{\alpha=4}\uparrow$} & \textbf{Rev.$\downarrow$} & \textbf{Calls} \\
+\midrule
+\multirow{6}{*}{\textbf{T2D} (170)}
+ & Few-Shot (Gemma-7b)~\cite{park2026text2declare} & No & 45.88\% & 0.2676 & 0.3337 & 4.76\% & --- \\
+ & Few-Shot CoT (Gemma-7b-it)~\cite{park2026text2declare} & No & 56.47\% & 0.5980 & 0.5878 & 7.14\% & --- \\
+ & Fine-tuned Gemma-7b~\cite{park2026text2declare} & Yes ($\ge$16G) & 99.41\% & 0.9113 & 0.9398 & 0.79\% & --- \\
+ & Direct AST One-Shot (120B) & No (0h) & 85.88\% & 0.7951 & 0.8180 & 1.59\% & 1.00 \\
+ & \textbf{Deontic PIM Compiler (120B)} & \textbf{No (0h)} & \textbf{85.88\%} & 0.7882 & 0.8133 & \textbf{0.00\%} & \textbf{1.00} \\
+ & Deontic PIM + Counterfactual (120B) & No (0h) & 85.29\% & 0.7799 & 0.8057 & \textbf{0.00\%} & 2.16 \\
+\midrule
+\multirow{5}{*}{\textbf{V1} (80)}
+ & van der Aa et al.~\cite{vanderaa2019extracting} (Rule NLP) & No & 53.80\% & --- & --- & --- & --- \\
+ & Fine-tuned Gemma-7b~\cite{park2026text2declare} & Yes ($\ge$16G) & 98.75\% & 0.9000 & 0.9300 & 0.00\% & --- \\
+ & Direct AST One-Shot (120B) & No (0h) & 90.00\% & 0.7771 & 0.8192 & 4.62\% & 1.00 \\
+ & \textbf{Deontic PIM Compiler (120B)} & \textbf{No (0h)} & \textbf{92.50\%} & \textbf{0.7990} & \textbf{0.8413} & \textbf{0.00\%} & \textbf{1.00} \\
+ & Deontic PIM + Counterfactual (120B) & No (0h) & 92.50\% & 0.7990 & 0.8413 & \textbf{0.00\%} & 2.01 \\
+\midrule
+\multirow{6}{*}{\textbf{V2} (45)}
+ & van der Aa et al.~\cite{vanderaa2019extracting} (Rule NLP) & No & 82.20\% & --- & --- & --- & --- \\
+ & Fine-tuned Gemma-7b~\cite{park2026text2declare} & Yes ($\ge$16G) & 95.56\% & 0.9222 & 0.9333 & 2.50\% & --- \\
+ & Direct AST One-Shot (120B) & No (0h) & 75.56\% & 0.8167 & 0.7963 & 7.50\% & 1.00 \\
+ & Direct AST + Perm. Hint (120B, Ctrl) & No (0h) & 91.11\% & 0.8833 & 0.8926 & 0.00\% & 1.00 \\
+ & \textbf{Deontic PIM Compiler (120B)} & \textbf{No (0h)} & \textbf{97.78\%} & \textbf{0.9278} & \textbf{0.9444} & \textbf{0.00\%} & \textbf{1.00} \\
+ & Deontic PIM + Counterfactual (120B) & No (0h) & 95.56\% & 0.9167 & 0.9296 & \textbf{0.00\%} & 2.18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Discussion, Threats to Validity, and Conclusion}
+\label{sec:discussion}
+
+\textbf{Cost--Benefit Regime Boundary:} Comparing Tier~1 and Tier~2 reveals a clear operational boundary. On clean, single-sentence, trap-free translation (\emph{Text2Declare}, V1, V2), single-pass \emph{Deontic PIM Compiler} (1.0 call, 0h GPU) is Pareto-optimal: it eliminates 100\% of direction reversals across all 295 public sentences, whereas Counterfactual Probing (2.01--2.18 calls) adds cost without resolving dataset-specific annotation conventions (e.g., \textsf{RespondedExistence}) and can occasionally over-critique boundary phrasing (e.g., 1 abstained V2 item). Conversely, on high-stakes regulatory auditing over real event logs with statutory exemptions, numeric thresholds, and schema mismatches (BPIC 2017), Counterfactual Probing and CEGIS self-correction are decisive, lifting held-out Macro-F1 by +0.0634 (0.7757 $\to$ 0.8391) and guaranteeing 100\% trace safety.
+
+\textbf{Threats to Validity:} (i)~\emph{Cross-Scale Comparison:} On external benchmarks, comparing \texttt{openai/gpt-oss-120b} (Zero-FT) against Gemma-7b (Fine-tuned)~\cite{park2026text2declare} compares distinct model scales and training paradigms; controlled apples-to-apples comparisons are strictly maintained within the 120B backbone (including the V2 permission-hint control). (ii)~\emph{Construct \& Data Hygiene:} Three BPIC 2017 policy queries (\texttt{R13}, \texttt{R19}, \texttt{R24}) mention domain field names in parentheses, and Baseline~1 receives raw traces without mined schema descriptions (reflecting standard Vanilla RAG); all 58 automated regression tests and benchmark health checks pass 100\%, and all experiments reproduce deterministically via SHA-256 disk caches (\texttt{--cache-only}). (iii)~\emph{External Generalization:} While cross-domain NL$\to$DECLARE translation is verified on 295 open-domain sentences, end-to-end statute-to-log auditing is currently evaluated on consumer credit (BPIC 2017), and wrong-activity selection (13.64\%--22.73\%) remains the primary remaining error mode.
+
+\textbf{Conclusion and Future Work:} We introduced a Behavioral-Aware Deontic Neuro-Symbolic framework integrating Process Behavioral Profiles, deterministic Deontic M2M compilation, counterfactual trace probing, and three-valued epistemic safety ($\Phi$). Across four benchmarks and three open-weight LLMs, our approach achieves 100\% executability, 0.0\% causal direction reversals, 4.2\,ms/trace symbolic checking, 0.8391 unseen held-out Macro-F1 on BPIC 2017, and 97.78\% zero-fine-tuning accuracy on V2. Future work will incorporate two-stage lifecycle-phase disambiguation to reduce wrong-activity errors, extend end-to-end statutory auditing to healthcare and public administration event logs, and couple our rule-repair loop with downstream process-model repair~\cite{loebbecke2026pcvera}.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

@@ -17,27 +17,32 @@ class TemporalDirection(str, Enum):
     UNARY = "Unary (Existence / Absence / Init / Exactly1 of Activity A)"
     NEGATIVE = "Negative / Mutual Exclusion (Not Response / Not Precedence / Not Co-Existence)"
 
-# Tập mẫu Unary và Binary chuẩn trong Declare4Py
+# Tập mẫu Unary và Binary chuẩn trong Declare4Py / DECLARE mở rộng
 UNARY_TEMPLATES = {
     "Existence",
     "Absence",
     "Init",
+    "End",
     "Exactly1",
+    "AtMostOne",
 }
 
 BINARY_TEMPLATES = {
     "Choice",
     "Exclusive Choice",
     "Responded Existence",
+    "Co-Existence",
     "Response",
     "Alternate Response",
     "Chain Response",
     "Precedence",
     "Alternate Precedence",
     "Chain Precedence",
+    "Succession",
     "Not Responded Existence",
     "Not Response",
     "Not Precedence",
+    "Not Succession",
     "Not Co-Existence",
 }
 
@@ -45,19 +50,24 @@ TemplateLiteral = Literal[
     "Existence",
     "Absence",
     "Init",
+    "End",
     "Exactly1",
+    "AtMostOne",
     "Choice",
     "Exclusive Choice",
     "Responded Existence",
+    "Co-Existence",
     "Response",
     "Alternate Response",
     "Chain Response",
     "Precedence",
     "Alternate Precedence",
     "Chain Precedence",
+    "Succession",
     "Not Responded Existence",
     "Not Response",
     "Not Precedence",
+    "Not Succession",
     "Not Co-Existence",
 ]
 

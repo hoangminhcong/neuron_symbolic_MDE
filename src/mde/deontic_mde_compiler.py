@@ -47,35 +47,91 @@ DeonticTemporalRelationLiteral = Literal[
     "UNARY_CONDITION",          # Ràng buộc đơn ngôi trên hoạt động A kèm điều kiện thuộc tính (Existence / Absence)
 ]
 
+ExtendedDeonticTemporalRelationLiteral = Literal[
+    "PREREQUISITE_BEFORE",      # Precedence(A, B): A must occur before B
+    "IMMEDIATE_PREREQUISITE",   # Chain Precedence(A, B): A must occur immediately before B
+    "MANDATORY_RESPONSE",       # Response(A, B): Whenever A occurs, B must eventually occur after it
+    "IMMEDIATE_RESPONSE",       # Chain Response(A, B): Whenever A occurs, B must occur immediately next
+    "RESPONDED_EXISTENCE",      # Responded Existence(A, B): If A occurs, B must also occur (before or after)
+    "CO_EXISTENCE",             # Co-Existence(A, B): A and B must either both occur or neither occurs (any order)
+    "MUTUAL_EXCLUSION",         # Not Co-Existence(A, B): A and B cannot both occur in the same instance
+    "SUCCESSION",               # Succession(A, B): Both Response(A, B) and Precedence(A, B)
+    "INIT_FIRST",               # Init(A): Process must start with activity A
+    "END_LAST",                 # End(A): Process must end with activity A
+    "AT_MOST_ONCE",             # AtMostOne(A): Activity A may occur at most once (0 or 1 times, never 2+)
+    "UNARY_CONDITION",          # Existence(A) / AtLeastOne(A) (or Absence(A) under PROHIBITION)
+]
+
 GuardOperatorLiteral = Literal["==", "!=", "<", "<=", ">", ">="]
 
 
-def build_constrained_deontic_schema(process_schema: Dict[str, Any]) -> Type[BaseModel]:
+def build_constrained_deontic_schema(
+    process_schema: Optional[Dict[str, Any]] = None,
+    open_vocab: bool = False,
+    extended_templates: bool = False,
+) -> Type[BaseModel]:
     """
     Tự động biên dịch `process_schema.json` thành Grammar-Constrained Pydantic Schema tại thời điểm chạy.
-    Khóa cứng tập token hoạt động (`ValidActEnum`) và thuộc tính (`ValidAttrEnum`) ngay ở tầng Decoding.
+    - Chế độ mặc định (`open_vocab=False, extended_templates=False`): Khóa cứng tập token hoạt động
+      (`ValidActEnum`) và thuộc tính (`ValidAttrEnum`) cho Event Log (giữ nguyên 100% SHA-256 cache BPIC 2017).
+    - Chế độ từ vựng mở (`open_vocab=True, extended_templates=True`): Hỗ trợ các benchmark DECLARE tổng quát
+      không có Event Log (như Text2Declare 11 templates / DECON), cho phép tên hoạt động tự do CamelCase.
     """
-    valid_acts = list(process_schema.get("valid_activities", []))
-    for alias in process_schema.get("activity_aliases", {}):
-        if alias not in valid_acts:
-            valid_acts.append(alias)
-    if not valid_acts:
-        valid_acts = ["A_Create Application"]
+    schema_dict = process_schema or {}
 
-    all_attrs = (
-        list(process_schema.get("case_attributes", {}).keys())
-        + list(process_schema.get("event_attributes", {}).keys())
-    )
-    # Hỗ trợ cả tên rút gọn không có tiền tố "case:" cho các thuộc tính mức Case
-    for k in list(process_schema.get("case_attributes", {}).keys()):
-        short_k = k.replace("case:", "", 1)
-        if short_k not in all_attrs:
-            all_attrs.append(short_k)
-    if UNMAPPED_ATTR_TOKEN not in all_attrs:
-        all_attrs.append(UNMAPPED_ATTR_TOKEN)
+    if open_vocab:
+        ActFieldType: Any = str
+        AttrFieldType: Any = str
+    else:
+        valid_acts = list(schema_dict.get("valid_activities", []))
+        for alias in schema_dict.get("activity_aliases", {}):
+            if alias not in valid_acts:
+                valid_acts.append(alias)
+        if not valid_acts:
+            valid_acts = ["A_Create Application"]
 
-    ValidActEnum = Literal[tuple(valid_acts)]  # type: ignore[valid-type]
-    ValidAttrEnum = Literal[tuple(all_attrs)]  # type: ignore[valid-type]
+        all_attrs = (
+            list(schema_dict.get("case_attributes", {}).keys())
+            + list(schema_dict.get("event_attributes", {}).keys())
+        )
+        for k in list(schema_dict.get("case_attributes", {}).keys()):
+            short_k = k.replace("case:", "", 1)
+            if short_k not in all_attrs:
+                all_attrs.append(short_k)
+        if UNMAPPED_ATTR_TOKEN not in all_attrs:
+            all_attrs.append(UNMAPPED_ATTR_TOKEN)
+
+        ActFieldType = Literal[tuple(valid_acts)]  # type: ignore[valid-type]
+        AttrFieldType = Literal[tuple(all_attrs)]  # type: ignore[valid-type]
+
+    if extended_templates:
+        RelFieldType: Any = ExtendedDeonticTemporalRelationLiteral
+        rel_desc = (
+            "Temporal/declarative relation between process activities: "
+            "'PREREQUISITE_BEFORE' (Precedence: A must occur before B), "
+            "'IMMEDIATE_PREREQUISITE' (Chain Precedence: A must occur immediately before B), "
+            "'MANDATORY_RESPONSE' (Response: A triggers B afterwards), "
+            "'IMMEDIATE_RESPONSE' (Chain Response: A must be followed immediately by B), "
+            "'RESPONDED_EXISTENCE' (Responded Existence: if A occurs, B must also occur before or after), "
+            "'CO_EXISTENCE' (Co-Existence: A and B must either both occur or neither occurs in any order), "
+            "'MUTUAL_EXCLUSION' (Not Co-Existence: A and B cannot both occur in the same instance), "
+            "'SUCCESSION' (Succession: both Response(A,B) and Precedence(A,B)), "
+            "'INIT_FIRST' (Init: A must be the first activity of the process), "
+            "'END_LAST' (End: A must be the last activity of the process), "
+            "'AT_MOST_ONCE' (AtMostOne: A may occur at most once — 0 or 1 times, never 2+), "
+            "'UNARY_CONDITION' (AtLeastOne/Existence: A must occur at least once; or Absence under PROHIBITION)"
+        )
+    else:
+        RelFieldType = DeonticTemporalRelationLiteral
+        rel_desc = (
+            "Temporal relation between process activities: "
+            "'PREREQUISITE_BEFORE' (Precedence: A must be completed before B), "
+            "'IMMEDIATE_PREREQUISITE' (Chain Precedence: A must occur immediately before B), "
+            "'MANDATORY_RESPONSE' (Response: A triggers an obligation to execute B afterwards), "
+            "'IMMEDIATE_RESPONSE' (Chain Response: A must be followed immediately by B as next step), "
+            "'MUTUAL_EXCLUSION' (Not Co-Existence: A and B cannot co-occur in the same case), "
+            "'UNARY_CONDITION' (Existence/Absence: unary attribute constraint on activity A)"
+        )
 
     DeonticNormativeFrame = create_model(
         "DeonticNormativeFrame",
@@ -96,29 +152,19 @@ def build_constrained_deontic_schema(process_schema: Dict[str, Any]) -> Type[Bas
             ),
         ),
         temporal_relation=(
-            DeonticTemporalRelationLiteral,
-            Field(
-                description=(
-                    "Temporal relation between process activities: "
-                    "'PREREQUISITE_BEFORE' (Precedence: A must be completed before B), "
-                    "'IMMEDIATE_PREREQUISITE' (Chain Precedence: A must occur immediately before B), "
-                    "'MANDATORY_RESPONSE' (Response: A triggers an obligation to execute B afterwards), "
-                    "'IMMEDIATE_RESPONSE' (Chain Response: A must be followed immediately by B as next step), "
-                    "'MUTUAL_EXCLUSION' (Not Co-Existence: A and B cannot co-occur in the same case), "
-                    "'UNARY_CONDITION' (Existence/Absence: unary attribute constraint on activity A)"
-                )
-            ),
+            RelFieldType,
+            Field(description=rel_desc),
         ),
         anchor_activity=(
-            ValidActEnum,
+            ActFieldType,
             Field(description="First activity (A - Prerequisite or Activation activity)"),
         ),
         consequent_activity=(
-            Optional[ValidActEnum],
+            Optional[ActFieldType],
             Field(default=None, description="Second activity (B - Consequent or Target activity; None if UNARY_CONDITION)"),
         ),
         attribute_guard=(
-            Optional[ValidAttrEnum],
+            Optional[AttrFieldType],
             Field(
                 default=None,
                 description=(
@@ -205,32 +251,251 @@ def check_behavioral_profile_grounding(
     process_schema: Dict[str, Any],
 ) -> Tuple[bool, Optional[str]]:
     """
-    Phân tích Tương thích Hành vi Quy trình (Process Behavioral Profile Static Analyzer) cho cặp hoạt động (A, B):
-    1. Direct DFG Adjacency Check: `Chain Precedence` / `Chain Response` đòi chuyển tiếp trực tiếp (DFG > 0).
-    2. Strict Causal Direction Invariant Check:
-       - Nếu (B -> A) là bất biến nhân quả nghiêm ngặt (order_ratio >= 0.99, co_occurrence >= 100):
-         + Chặn các mẫu đòi A trước B (Causal Direction Inversion).
-         + Chặn `Not Precedence(A, B)` vì B luôn xảy ra trước A nên ràng buộc bị rỗng hóa do đảo chiều (Vacuous Reversed Prohibition).
-    3. Behavioral Mutual-Exclusion & Lifecycle Co-Occurrence Check:
-       - Nếu (A, B) là cặp loại trừ lẫn nhau trong log (co_occurrence_rate <= 0.01): chặn các mẫu đồng xuất hiện dương.
-       - Nếu chọn `Not Co-Existence(A, B)` trên một cặp bất biến luôn cùng xảy ra (order_ratio >= 0.99, P(B|A) >= 0.99, P(A|B) >= 0.99, co_occurrence >= 1000): chặn vì mâu thuẫn vòng đời.
+    Bộ Phân tích Tương thích Hành vi Quy trình theo Ngữ nghĩa DECLARE (Untimed Activity-Level Screening):
+      Khi lược đồ chứa `behavioral_profile.declare_profile` (thống kê occurrence-level, unordered & boundary):
+        - Phân tách rõ đơn vị ngưỡng hỗ trợ:
+            * n_occ (>= 100) kèm n_case_occ (>= 50): ngưỡng tối thiểu cho thống kê mức sự kiện (tránh 1 trace lặp chi phối).
+            * n_case (>= 100): ngưỡng tối thiểu mức hồ sơ cho Responded Existence / Co-Existence / Unary dương.
+            * n_prohib_occ (>= 1000) kèm n_case_occ (>= 50) cho Not Precedence / Not Response;
+              n_prohib_case (>= 1000) cho Not Co-Existence / Absence.
+        - Precedence / Alternate Precedence(a, b) (cả unguarded & guarded nhờ đơn điệu Sup_Prec(a_g,b) <= Sup_Prec(a,b)):
+            cảnh báo khi Sup_Prec(a, b) <= 0.01 (occ_b >= n_occ ∧ cases_b >= n_case_occ).
+        - Chain Precedence(a, b): cảnh báo khi Sup_ChPrec(a, b) <= 0.01 (occ_b >= n_occ ∧ cases_b >= n_case_occ).
+        - Response / Alternate Response(a, b) (chỉ unguarded để tránh false positive khi g thu hẹp mẫu số occ(a)):
+            cảnh báo khi Sup_Resp(a, b) <= 0.01 (occ_a >= n_occ ∧ cases_a >= n_case_occ).
+        - Chain Response(a, b) (chỉ unguarded): cảnh báo khi Sup_ChResp(a, b) <= 0.01 (occ_a >= n_occ ∧ cases_a >= n_case_occ).
+        - Succession(a, b): kiểm tra đồng thời nhánh Precedence(a, b) và (nếu unguarded) nhánh Response(a, b).
+        - Not Precedence(a, b) (unguarded):
+            + Direct Conflict (untimed): Sup_Prec(a, b) >= 0.99 (occ_b >= n_prohib_occ ∧ cases_b >= n_case_occ).
+            + Reverse-Order Dominance Warning (untimed & timed): Sup_Prec(a, b) <= 0.01 ∧ Sup_Prec(b, a) >= 0.95
+              (occ_a >= n_occ ∧ co_cases >= n_case_occ) — cảnh báo nghi ngờ đảo ngược chiều tham số (không gọi là vacuity).
+        - Not Response(a, b) (untimed & unguarded): xung đột khi Sup_Resp(a, b) >= 0.99 (occ_a >= n_prohib_occ ∧ cases_a >= n_case_occ).
+        - Responded Existence(a, b) (unguarded): cảnh báo khi P_co(b|a) <= 0.01 (cases_a >= n_case).
+        - Co-Existence(a, b) (unguarded): cảnh báo khi min(P_co(b|a), P_co(a|b)) <= 0.01 (cases_a, cases_b >= n_case).
+        - Not Co-Existence(a, b) (untimed & unguarded): xung đột khi min(P_co(b|a), P_co(a|b)) >= 0.99 (co_cases >= n_prohib_case).
+        - Unary / Boundary (Init, End, AtMostOne, Existence, Absence không điều kiện): kiểm tra tỷ lệ mức vết.
+      Với các lược đồ tối giản (unit test cũ không có `declare_profile`), dự phòng về kiểm tra tương thích ngược.
     """
     act_a = ast_obj.activation_activity
     act_b = ast_obj.target_activity
-    if not act_b:
-        return True, None
+    tpl = ast_obj.template_name
+    is_untimed = ast_obj.time_max is None
+    is_unguarded = ast_obj.activation_attr is None
 
     freq_trans = process_schema.get("frequent_transitions", [])
     bp = process_schema.get("behavioral_profile", {})
+    decl_prof = bp.get("declare_profile")
+
+    # =========================================================================
+    # NHÁNH CHÍNH: Hồ sơ Hành vi Đầy đủ theo Ngữ nghĩa DECLARE (`declare_profile`)
+    # =========================================================================
+    if isinstance(decl_prof, dict) and (decl_prof.get("unary_stats") or decl_prof.get("pair_stats")):
+        total_cases = int(decl_prof.get("total_cases", 0))
+        n_occ = int(decl_prof.get("min_support_occ", 100))
+        n_case_occ = int(decl_prof.get("min_support_cases_for_occ", min(50, n_occ)))
+        n_case = int(decl_prof.get("min_support_cases", n_occ))
+        n_prohib_occ = int(decl_prof.get("min_support_prohibition_occ", decl_prof.get("min_support_prohibition", 1000)))
+        n_prohib_case = int(decl_prof.get("min_support_prohibition_cases", decl_prof.get("min_support_prohibition", 1000)))
+        unary_stats = decl_prof.get("unary_stats", {})
+        pair_stats = decl_prof.get("pair_stats", {})
+
+        # 1. Unary / Boundary Templates (Init, End, AtMostOne, Existence, Absence)
+        if not act_b:
+            ua = unary_stats.get(act_a)
+            if not ua or total_cases < n_case:
+                return True, None
+            cases_a = int(ua.get("cases", 0))
+            case_rate = float(ua.get("case_rate", 0.0))
+            if tpl == "Init" and float(ua.get("init_rate", 0.0)) <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Boundary Conflict]: Template 'Init({act_a})' requires traces to start with '{act_a}', "
+                    f"but init_rate={ua['init_rate']:.4f} across {total_cases} cases (<= 1%).",
+                )
+            if tpl == "End" and float(ua.get("end_rate", 0.0)) <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Boundary Conflict]: Template 'End({act_a})' requires traces to end with '{act_a}', "
+                    f"but end_rate={ua['end_rate']:.4f} across {total_cases} cases (<= 1%).",
+                )
+            if tpl == "AtMostOne" and is_unguarded and cases_a >= n_case and float(ua.get("at_most_one_rate", 1.0)) <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Cardinality Conflict]: Template 'AtMostOne({act_a})' restricts '{act_a}' to <=1 occurrence, "
+                    f"but at_most_one_rate={ua['at_most_one_rate']:.4f} across {cases_a} cases (<= 1%).",
+                )
+            if tpl == "Existence" and case_rate <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Existence Conflict]: Template 'Existence({act_a})' requires '{act_a}' to occur, "
+                    f"but case_rate={case_rate:.4f} ({cases_a}/{total_cases} cases <= 1%).",
+                )
+            if tpl == "Absence" and is_unguarded and total_cases >= n_prohib_case and case_rate >= 0.99:
+                return (
+                    False,
+                    f"[Behavioral Absence Conflict]: Unconditional 'Absence({act_a})' forbids '{act_a}', "
+                    f"but '{act_a}' occurs in {case_rate:.4f} ({cases_a}/{total_cases} >= 99%) of traces.",
+                )
+            return True, None
+
+        # 2. Binary Templates (Occurrence-level Ordering/Chain + Unordered Co-Existence)
+        ps = pair_stats.get(f"{act_a}||{act_b}")
+        ps_rev = pair_stats.get(f"{act_b}||{act_a}")
+        if ps is None:
+            return True, None
+
+        occ_a = int(ps.get("occ_a", 0))
+        occ_b = int(ps.get("occ_b", 0))
+        cases_a = int(ps.get("cases_a", 0))
+        cases_b = int(ps.get("cases_b", 0))
+        co_cases = int(ps.get("co_cases", 0))
+        sup_prec = float(ps.get("sup_prec", 0.0))
+        sup_resp = float(ps.get("sup_resp", 0.0))
+        sup_ch_prec = float(ps.get("sup_ch_prec", 0.0))
+        sup_ch_resp = float(ps.get("sup_ch_resp", 0.0))
+        p_b_given_a = float(ps.get("p_b_given_a", 0.0))
+        p_a_given_b = float(ps.get("p_a_given_b", 0.0))
+
+        # 2A. Precedence / Alternate Precedence (sound one-sided screen even with guard g since Sup_Prec(a_g, b) <= Sup_Prec(a, b))
+        if tpl in ("Precedence", "Alternate Precedence"):
+            if occ_b >= n_occ and cases_b >= n_case_occ and sup_prec <= 0.01:
+                sup_prec_rev = float(ps_rev.get("sup_prec", 0.0)) if ps_rev else 0.0
+                if co_cases >= n_case_occ and sup_prec_rev >= 0.95:
+                    tag = "Behavioral Causal Inversion Violation"
+                elif max(p_b_given_a, p_a_given_b) <= 0.01:
+                    tag = "Behavioral Mutual-Exclusion Conflict"
+                else:
+                    tag = "Behavioral Precedence Conflict"
+                return (
+                    False,
+                    f"[{tag}]: '{tpl}({act_a}, {act_b})' requires '{act_a}' before every '{act_b}', "
+                    f"but empirical Sup_Prec({act_a}, {act_b})={sup_prec:.4f} across {occ_b} occurrences ({cases_b} cases) of '{act_b}' (<= 1%, including B-only traces). "
+                    f"Check activity direction or lifecycle feasibility.",
+                )
+
+        # 2B. Chain Precedence (sound one-sided screen even with guard g since Sup_ChPrec(a_g, b) <= Sup_ChPrec(a, b))
+        if tpl == "Chain Precedence":
+            if occ_b >= n_occ and cases_b >= n_case_occ and sup_ch_prec <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Chain Precedence Conflict]: 'Chain Precedence({act_a}, {act_b})' requires '{act_a}' immediately before '{act_b}', "
+                    f"but empirical Sup_ChPrec({act_a}, {act_b})={sup_ch_prec:.4f} across {occ_b} occurrences ({cases_b} cases) of '{act_b}' (<= 1%). "
+                    f"Use 'Precedence' instead or select an immediately preceding activity.",
+                )
+
+        # 2C. Response / Alternate Response (unguarded only: guard g narrows denominator occ(a)->occ(a_g) non-monotonically)
+        if tpl in ("Response", "Alternate Response") and is_unguarded:
+            if occ_a >= n_occ and cases_a >= n_case_occ and sup_resp <= 0.01:
+                sup_resp_rev = float(ps_rev.get("sup_resp", 0.0)) if ps_rev else 0.0
+                if max(p_b_given_a, p_a_given_b) <= 0.01:
+                    tag = "Behavioral Mutual-Exclusion Conflict"
+                elif co_cases >= n_case_occ and sup_resp_rev >= 0.95:
+                    tag = "Behavioral Causal Inversion Violation"
+                else:
+                    tag = "Behavioral Response Conflict"
+                return (
+                    False,
+                    f"[{tag}]: '{tpl}({act_a}, {act_b})' requires '{act_b}' after every '{act_a}', "
+                    f"but empirical Sup_Resp({act_a}, {act_b})={sup_resp:.4f} across {occ_a} occurrences ({cases_a} cases) of '{act_a}' (<= 1%). "
+                    f"Check activity direction or lifecycle feasibility.",
+                )
+
+        # 2D. Chain Response (unguarded only for denominator monotonicity)
+        if tpl == "Chain Response" and is_unguarded:
+            if occ_a >= n_occ and cases_a >= n_case_occ and sup_ch_resp <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Chain Response Conflict]: 'Chain Response({act_a}, {act_b})' requires '{act_b}' immediately after '{act_a}', "
+                    f"but empirical Sup_ChResp({act_a}, {act_b})={sup_ch_resp:.4f} across {occ_a} occurrences ({cases_a} cases) of '{act_a}' (<= 1%). "
+                    f"Use 'Response' instead or select an immediately following activity.",
+                )
+
+        # 2D-bis. Succession(a, b) = Precedence(a, b) ∧ Response(a, b)
+        if tpl == "Succession":
+            if occ_b >= n_occ and cases_b >= n_case_occ and sup_prec <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Succession Conflict (Precedence)]: 'Succession({act_a}, {act_b})' requires '{act_a}' before every '{act_b}', "
+                    f"but empirical Sup_Prec({act_a}, {act_b})={sup_prec:.4f} across {occ_b} occurrences ({cases_b} cases) of '{act_b}' (<= 1%).",
+                )
+            if is_unguarded and occ_a >= n_occ and cases_a >= n_case_occ and sup_resp <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Succession Conflict (Response)]: 'Succession({act_a}, {act_b})' requires '{act_b}' after every '{act_a}', "
+                    f"but empirical Sup_Resp({act_a}, {act_b})={sup_resp:.4f} across {occ_a} occurrences ({cases_a} cases) of '{act_a}' (<= 1%).",
+                )
+
+        # 2E. Not Precedence(a, b): G(b -> !P(a)) — activation is B, forbids A occurring before B
+        if tpl == "Not Precedence" and is_unguarded:
+            # Direct violation conflict (untimed only; requires high prohibition support n_prohib_occ)
+            if is_untimed and occ_b >= n_prohib_occ and cases_b >= n_case_occ and sup_prec >= 0.99:
+                return (
+                    False,
+                    f"[Behavioral Not-Precedence Conflict]: 'Not Precedence({act_a}, {act_b})' forbids '{act_a}' before '{act_b}', "
+                    f"but empirical Sup_Prec({act_a}, {act_b})={sup_prec:.4f} across {occ_b} occurrences ({cases_b} cases) of '{act_b}' (>= 99% direct violation).",
+                )
+            # Reverse-Order Dominance Warning (NOT vacuity: B activates & satisfies Not Precedence, but B->A dominates >=95%, flagging possible inverted arguments)
+            sup_prec_rev = float(ps_rev.get("sup_prec", 0.0)) if ps_rev else 0.0
+            if occ_a >= n_occ and co_cases >= n_case_occ and sup_prec <= 0.01 and sup_prec_rev >= 0.95:
+                return (
+                    False,
+                    f"[Behavioral Reverse-Order Dominance Warning]: 'Not Precedence({act_a}, {act_b})' forbids '{act_a}' before '{act_b}', "
+                    f"but '{act_b}' already precedes '{act_a}' in {sup_prec_rev:.1%} of occurrences ({co_cases} co-occurring cases, Sup_Prec(a,b)={sup_prec:.4f}). "
+                    f"Verify whether the activity arguments are inverted.",
+                )
+
+        # 2F. Not Response(a, b): G(a -> !F(b)) — activation is A, forbids B occurring after A
+        if tpl == "Not Response" and is_untimed and is_unguarded:
+            if occ_a >= n_prohib_occ and cases_a >= n_case_occ and sup_resp >= 0.99:
+                return (
+                    False,
+                    f"[Behavioral Not-Response Conflict]: 'Not Response({act_a}, {act_b})' forbids '{act_b}' after '{act_a}', "
+                    f"but empirical Sup_Resp({act_a}, {act_b})={sup_resp:.4f} across {occ_a} occurrences ({cases_a} cases) of '{act_a}' (>= 99% direct violation).",
+                )
+
+        # 2G. Responded Existence(a, b): unordered P_co(b|a) (unguarded only)
+        if tpl == "Responded Existence" and is_unguarded:
+            if cases_a >= n_case and p_b_given_a <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Co-Occurrence Conflict]: 'Responded Existence({act_a}, {act_b})' requires '{act_b}' whenever '{act_a}' occurs, "
+                    f"but unordered P_co({act_b}|{act_a})={p_b_given_a:.4f} across {cases_a} cases (<= 1%).",
+                )
+
+        # 2H. Co-Existence(a, b): symmetric unordered min(P_co(b|a), P_co(a|b)) (unguarded only)
+        if tpl == "Co-Existence" and is_unguarded:
+            if cases_a >= n_case and cases_b >= n_case and min(p_b_given_a, p_a_given_b) <= 0.01:
+                return (
+                    False,
+                    f"[Behavioral Co-Existence Conflict]: 'Co-Existence({act_a}, {act_b})' requires bidirectional co-occurrence, "
+                    f"but unordered P_co({act_b}|{act_a})={p_b_given_a:.4f} and P_co({act_a}|{act_b})={p_a_given_b:.4f} (min <= 1%).",
+                )
+
+        # 2I. Not Co-Existence(a, b): purely order-independent bilateral co-occurrence
+        if tpl == "Not Co-Existence" and is_untimed and is_unguarded:
+            if co_cases >= n_prohib_case and min(p_b_given_a, p_a_given_b) >= 0.99:
+                return (
+                    False,
+                    f"[Behavioral Lifecycle Contradiction]: 'Not Co-Existence({act_a}, {act_b})' forbids co-occurrence of '{act_a}' and '{act_b}', "
+                    f"but unordered P_co({act_b}|{act_a})={p_b_given_a:.4f} and P_co({act_a}|{act_b})={p_a_given_b:.4f} across {co_cases} co-occurring cases (>= 99% bilateral presence).",
+                )
+
+        return True, None
+
+    # =========================================================================
+    # NHÁNH DỰ PHÒNG (Legacy Minimal Unit-Test Schemas không chứa `declare_profile`)
+    # =========================================================================
+    if not act_b:
+        return True, None
+
     bp_pairs = bp.get("strict_causal_pairs", [])
     mutex_pairs = bp.get("mutually_exclusive_pairs", [])
 
-    # Nếu lược đồ tối giản (ví dụ unit test nhỏ) không chứa dữ liệu hành vi, bỏ qua kiểm tra
     if not freq_trans and not bp_pairs and not mutex_pairs:
         return True, None
 
     # 1. Direct DFG Adjacency Check cho Chain Precedence / Chain Response
-    if ast_obj.template_name in ("Chain Precedence", "Chain Response"):
+    if tpl in ("Chain Precedence", "Chain Response"):
         has_direct = any(
             t.get("from") == act_a and t.get("to") == act_b and t.get("count", 0) > 0
             for t in freq_trans
@@ -241,7 +506,7 @@ def check_behavioral_profile_grounding(
         if not has_direct:
             return (
                 False,
-                f"[Behavioral DFG Adjacency Violation]: Template '{ast_obj.template_name}' requires direct adjacency "
+                f"[Behavioral DFG Adjacency Violation]: Template '{tpl}' requires direct adjacency "
                 f"(Directly-Follows > 0) between '{act_a}' and '{act_b}', but they are not directly adjacent in the DFG. "
                 f"Use 'Precedence' or 'Response' instead, or select a directly adjacent pair.",
             )
@@ -261,15 +526,15 @@ def check_behavioral_profile_grounding(
     if rev_strict is not None:
         ratio_pct = rev_strict.get("order_ratio", 1.0) * 100.0
         co_cases = rev_strict.get("co_occurrence_cases", 0)
-        if ast_obj.template_name in POSITIVE_ORDERING_TEMPLATES:
+        if tpl in POSITIVE_ORDERING_TEMPLATES:
             return (
                 False,
-                f"[Behavioral Causal Inversion Violation]: Template '{ast_obj.template_name}({act_a}, {act_b})' "
+                f"[Behavioral Causal Inversion Violation]: Template '{tpl}({act_a}, {act_b})' "
                 f"requires '{act_a}' to occur before '{act_b}', but in the empirical Process Behavioral Profile "
                 f"'{act_b}' strictly precedes '{act_a}' ({ratio_pct:.1f}% across {co_cases} cases). "
                 f"Swap anchor_activity/consequent_activity or select activities consistent with lifecycle causality.",
             )
-        if ast_obj.template_name == "Not Precedence":
+        if tpl == "Not Precedence" and is_unguarded:
             return (
                 False,
                 f"[Behavioral Vacuous Reversed Prohibition]: Template 'Not Precedence({act_a}, {act_b})' forbids "
@@ -288,16 +553,16 @@ def check_behavioral_profile_grounding(
         and m.get("co_occurrence_rate", 0.0) <= 0.01
         for m in mutex_pairs
     )
-    if is_mutex and ast_obj.template_name in POSITIVE_COOCCURRENCE_TEMPLATES:
+    if is_mutex and tpl in POSITIVE_COOCCURRENCE_TEMPLATES:
         return (
             False,
-            f"[Behavioral Mutual-Exclusion Conflict]: Template '{ast_obj.template_name}({act_a}, {act_b})' "
+            f"[Behavioral Mutual-Exclusion Conflict]: Template '{tpl}({act_a}, {act_b})' "
             f"requires '{act_a}' and '{act_b}' to co-occur in the same trace, but the Process Behavioral Profile "
             f"shows they lie on mutually exclusive lifecycle branches (co-occurrence <= 1%). "
             f"Use 'MUTUAL_EXCLUSION' / 'PROHIBITION' or revise the chosen activities.",
         )
 
-    if ast_obj.template_name == "Not Co-Existence":
+    if tpl == "Not Co-Existence" and is_untimed and is_unguarded:
         invariant_co = next(
             (
                 p
@@ -306,7 +571,6 @@ def check_behavioral_profile_grounding(
                     (p.get("from") == act_a and p.get("to") == act_b)
                     or (p.get("from") == act_b and p.get("to") == act_a)
                 )
-                and p.get("order_ratio", 0.0) >= 0.99
                 and p.get("prob_to_given_from", 0.0) >= 0.99
                 and p.get("prob_from_given_to", 0.0) >= 0.99
                 and p.get("co_occurrence_cases", 0) >= 1000
@@ -329,16 +593,28 @@ def compile_deontic_to_declare4py(
     frame_dict: Dict[str, Any],
     process_schema: Optional[Dict[str, Any]] = None,
     retrieved_chunk: Optional[Dict[str, Any]] = None,
+    open_vocab: bool = False,
+    behavioral_mode: str = "strict",
+    allow_behavioral_override: bool = False,
 ) -> Tuple[str, Union[Dict[str, Any], str]]:
     """
     Bộ biên dịch MDE Tất định (Deterministic Model-to-Model Compiler):
     Chuyển đổi Khung Chuẩn tắc (`DeonticNormativeFrame`) sang công thức `DeclareConstraintAST` / Declare4Py
     mà không để LLM tự viết cú pháp DECLARE.
 
+    Tham số `behavioral_mode`:
+      - "strict": chặn lỗi biên dịch khi vi phạm tiên nghiệm thống kê B(L) (mặc định tương thích ngược).
+      - "advisory": cảnh báo mềm lần đầu (`BEHAVIORAL_ADVISORY`), cho phép ghi đè theo nguyên tắc ưu tiên
+        nguồn chuẩn tắc (`allow_behavioral_override=True`) nếu LLM tái khẳng định quy phạm từ văn bản luật
+        để chuyển sang Giai đoạn 3 (Counterfactual Validation) xác minh.
+      - "off": tắt hoàn toàn các tiên nghiệm thống kê B(L) (DFG/Ord/Co) để chạy nhánh ablation độc lập,
+        vẫn giữ nguyên Deontic PIM Compiler và kiểm tra lược đồ/kiểu dữ liệu cứng.
+
     Trả về:
       - ("BASELESS_OR_EXEMPT", diagnostic_reason) nếu là điều khoản Miễn trừ hoặc Không có căn cứ.
       - ("BASELESS_MISSING_ATTR", diagnostic_reason) nếu yêu cầu thuộc tính ngoài lược đồ Log (vi phạm Φ).
-      - ("COMPILE_ERROR", diagnostic_error) nếu vi phạm ràng buộc phụ thuộc chéo (Self-loop, Arity, Type Conformance).
+      - ("BEHAVIORAL_ADVISORY", diagnostic_payload) nếu gặp cảnh báo hành vi ở chế độ advisory chưa override.
+      - ("COMPILE_ERROR", diagnostic_error) nếu vi phạm ràng buộc cứng (Self-loop, Arity, Type Conformance, Schema).
       - ("COMPILED_OK", compiled_dict) nếu biên dịch thành công.
     """
     # 1. Kiểm tra cờ Miễn trừ Phạm vi (Statutory Exemption) hoặc Không có căn cứ
@@ -416,7 +692,13 @@ def compile_deontic_to_declare4py(
         "IMMEDIATE_PREREQUISITE": "Chain Precedence",
         "MANDATORY_RESPONSE": "Response",
         "IMMEDIATE_RESPONSE": "Chain Response",
+        "RESPONDED_EXISTENCE": "Responded Existence",
+        "CO_EXISTENCE": "Co-Existence",
         "MUTUAL_EXCLUSION": "Not Co-Existence",
+        "SUCCESSION": "Succession",
+        "INIT_FIRST": "Init",
+        "END_LAST": "End",
+        "AT_MOST_ONCE": "AtMostOne",
         "UNARY_CONDITION": "Existence",
     }
     if rel not in rel_to_template:
@@ -425,7 +707,7 @@ def compile_deontic_to_declare4py(
     tpl = rel_to_template[rel]
 
     # Xử lý chuẩn xác ngữ nghĩa chuẩn tắc (Deontic-Temporal Modality Compilation):
-    # - PROHIBITION: đảo ngữ nghĩa sang tập cấm đoán (Absence / Not Response / Not Precedence).
+    # - PROHIBITION: đảo ngữ nghĩa sang tập cấm đoán (Absence / Not Response / Not Precedence / Not Succession / Not Co-Existence).
     # - PERMISSION_RIGHT: quyền tự nguyện có điều kiện/thời hạn (may/right to perform B after A)
     #   KHÔNG bắt buộc B phải xảy ra sau mỗi A; do đó MANDATORY_RESPONSE/IMMEDIATE_RESPONSE
     #   được biên dịch sang ngữ nghĩa tiền điều kiện không bắt buộc (Precedence / Chain Precedence).
@@ -436,6 +718,12 @@ def compile_deontic_to_declare4py(
             tpl = "Not Response"
         elif tpl == "Precedence":
             tpl = "Not Precedence"
+        elif tpl == "Succession":
+            tpl = "Not Succession"
+        elif tpl == "Responded Existence":
+            tpl = "Not Responded Existence"
+        elif tpl == "Co-Existence":
+            tpl = "Not Co-Existence"
         elif tpl in ("Chain Precedence", "Chain Response"):
             if baseless_status is not None:
                 tpl = "Absence"
@@ -453,6 +741,15 @@ def compile_deontic_to_declare4py(
 
     act_a = frame_dict.get("anchor_activity")
     act_b = frame_dict.get("consequent_activity")
+
+    if open_vocab and baseless_status is None:
+        if not act_a or not str(act_a).strip():
+            return "COMPILE_ERROR", "[Deontic MDE Structural Error]: 'anchor_activity' must be a non-empty activity name."
+        if tpl in BINARY_TEMPLATES:
+            if not act_b or not str(act_b).strip():
+                return "COMPILE_ERROR", f"[Deontic MDE Structural Error]: Binary template '{tpl}' requires a non-empty 'consequent_activity'."
+            if str(act_a).strip() == str(act_b).strip():
+                return "COMPILE_ERROR", f"[Deontic MDE Structural Error]: 'anchor_activity' and 'consequent_activity' cannot be identical ('{act_a}')."
 
     # Nếu là khung BASELESS/EXEMPT và thiếu act_b (hoặc tự lặp), chuẩn hóa an toàn về Existence đơn ngôi
     # (giữ nguyên act_a=None -> "None" để không tự hợp thức hóa Raw_Log_Executable_Rate cho điều khoản miễn trừ)
@@ -490,16 +787,41 @@ def compile_deontic_to_declare4py(
         err_msg = "; ".join(f"{'.'.join(str(loc) for loc in e['loc'])}: {e['msg']}" for e in exc.errors())
         return "COMPILE_ERROR", f"[Deontic MDE Structural Error]: {err_msg}"
 
-    # 4. Nếu có process_schema: Kiểm tra Schema/Causal Attribute Availability & Behavioral Profile Consistency
-    if process_schema is not None and baseless_status is None:
+    # 4. Nếu có process_schema (và không ở chế độ open_vocab): Kiểm tra Schema/Causal Attribute Availability & Behavioral Profile Consistency
+    behavioral_advisory_warning: Optional[str] = None
+    normative_override_applied: bool = False
+    if process_schema is not None and not open_vocab and baseless_status is None:
         schema_validator = ProcessSchemaValidator(process_schema)
         ok_schema, schema_err = schema_validator.validate_ast(ast_obj, retrieved_chunk=retrieved_chunk)
         if not ok_schema:
             return "COMPILE_ERROR", str(schema_err)
 
-        ok_bp, bp_err = check_behavioral_profile_grounding(ast_obj, process_schema)
-        if not ok_bp:
-            return "COMPILE_ERROR", str(bp_err)
+        if behavioral_mode != "off":
+            ok_bp, bp_err = check_behavioral_profile_grounding(ast_obj, process_schema)
+            if not ok_bp:
+                if behavioral_mode == "advisory":
+                    if allow_behavioral_override:
+                        behavioral_advisory_warning = str(bp_err)
+                        normative_override_applied = True
+                    else:
+                        advisory_msg = (
+                            f"[Behavioral Advisory Warning — Normative Verification Requested]: {bp_err} "
+                            f"Verify against the statutory text: if this is an inverted activity/template error, repair it; "
+                            f"if the statute explicitly mandates '{ast_obj.template_name}({ast_obj.activation_activity}, "
+                            f"{ast_obj.target_activity})' despite widespread historical non-compliance in the log, "
+                            f"re-affirm the exact same constraint to apply a Normative Priority Override."
+                        )
+                        return "BEHAVIORAL_ADVISORY", {
+                            "warning": advisory_msg,
+                            "signature": (
+                                ast_obj.template_name,
+                                ast_obj.activation_activity,
+                                ast_obj.target_activity,
+                            ),
+                            "ast_preview": ast_obj.model_dump(),
+                        }
+                else:
+                    return "COMPILE_ERROR", str(bp_err)
 
         if ast_obj.activation_attr is not None:
             raw_attr = ast_obj.activation_attr.strip()
@@ -515,6 +837,9 @@ def compile_deontic_to_declare4py(
         "deontic_status": baseless_status or "COMPILED_OK",
         "deontic_baseless_reason": baseless_reason,
     }
+    if behavioral_advisory_warning is not None:
+        compiled_payload["behavioral_advisory_warning"] = behavioral_advisory_warning
+        compiled_payload["normative_override_applied"] = normative_override_applied
     if baseless_status is not None:
         return baseless_status, compiled_payload
     return "COMPILED_OK", compiled_payload
@@ -522,8 +847,13 @@ def compile_deontic_to_declare4py(
 
 def validate_and_compile_deontic_or_ast(
     raw_response: Union[str, Dict[str, Any]],
-    process_schema: Dict[str, Any],
+    process_schema: Optional[Dict[str, Any]] = None,
     retrieved_chunk: Optional[Dict[str, Any]] = None,
+    open_vocab: bool = False,
+    extended_templates: bool = False,
+    behavioral_mode: str = "strict",
+    allow_behavioral_override: bool = False,
+    warned_behavioral_signatures: Optional[set] = None,
 ) -> Tuple[bool, Union[Dict[str, Any], str]]:
     """
     Hàm tích hợp hỗ trợ đồng thời cả 2 định dạng đầu ra:
@@ -547,7 +877,11 @@ def validate_and_compile_deontic_or_ast(
         # Nếu chưa phải trường hợp miễn trừ/missing attr thì kiểm tra schema DeonticNormativeFrame
         if not data.get("unsupported_by_text") and data.get("deontic_modality") != "EXEMPTION_OUT_OF_SCOPE":
             if data.get("attribute_guard") != UNMAPPED_ATTR_TOKEN:
-                DeonticSchemaCls = build_constrained_deontic_schema(process_schema)
+                DeonticSchemaCls = build_constrained_deontic_schema(
+                    process_schema,
+                    open_vocab=open_vocab,
+                    extended_templates=extended_templates,
+                )
                 try:
                     validated_frame = DeonticSchemaCls.model_validate(data)
                     data = validated_frame.model_dump()
@@ -559,14 +893,46 @@ def validate_and_compile_deontic_or_ast(
                     return False, f"[Deontic Grammar-Constrained Schema Violation]: {error_details}"
 
         status, result = compile_deontic_to_declare4py(
-            data, process_schema=process_schema, retrieved_chunk=retrieved_chunk
+            data,
+            process_schema=process_schema,
+            retrieved_chunk=retrieved_chunk,
+            open_vocab=open_vocab,
+            behavioral_mode=behavioral_mode,
+            allow_behavioral_override=allow_behavioral_override,
         )
+        if status == "BEHAVIORAL_ADVISORY" and isinstance(result, dict):
+            sig = result.get("signature")
+            if warned_behavioral_signatures is not None and sig in warned_behavioral_signatures:
+                # LLM đã tái khẳng định cùng quy phạm chuẩn tắc sau cảnh báo -> áp dụng Normative Priority Override
+                status, result = compile_deontic_to_declare4py(
+                    data,
+                    process_schema=process_schema,
+                    retrieved_chunk=retrieved_chunk,
+                    open_vocab=open_vocab,
+                    behavioral_mode=behavioral_mode,
+                    allow_behavioral_override=True,
+                )
+            else:
+                if warned_behavioral_signatures is not None and sig is not None:
+                    warned_behavioral_signatures.add(sig)
+                return False, str(result.get("warning", "Behavioral Advisory Warning"))
         if status in ("COMPILED_OK", "BASELESS_OR_EXEMPT", "BASELESS_MISSING_ATTR"):
             assert isinstance(result, dict)
             return True, result
         return False, str(result)
 
     # Trường hợp 2: Đầu ra là DeclareConstraintAST (tương thích ngược)
+    if open_vocab or process_schema is None:
+        from src.mde.constraint_ast import validate_declare_ast
+
+        ok_ast, res_ast = validate_declare_ast(data)
+        if not ok_ast:
+            return False, str(res_ast)
+        assert isinstance(res_ast, DeclareConstraintAST)
+        if res_ast.target_activity is not None and res_ast.target_activity == res_ast.activation_activity:
+            return False, f"[Deontic MDE Structural Error]: Self-loop '{res_ast.activation_activity}'."
+        return True, res_ast.model_dump()
+
     from src.mde.typing_environment import validate_ast_against_process_schema as _validate_direct_ast
 
     ok_schema, res_schema = _validate_direct_ast(data, process_schema, retrieved_chunk)
@@ -574,8 +940,25 @@ def validate_and_compile_deontic_or_ast(
         return False, str(res_schema)
 
     assert isinstance(res_schema, DeclareConstraintAST)
-    ok_bp, bp_err = check_behavioral_profile_grounding(res_schema, process_schema)
-    if not ok_bp:
-        return False, f"- [Behavioral Compiler Error]: {bp_err}"
+    if behavioral_mode != "off":
+        ok_bp, bp_err = check_behavioral_profile_grounding(res_schema, process_schema)
+        if not ok_bp:
+            sig = (res_schema.template_name, res_schema.activation_activity, res_schema.target_activity)
+            if behavioral_mode == "advisory":
+                already_warned = allow_behavioral_override or (
+                    warned_behavioral_signatures is not None and sig in warned_behavioral_signatures
+                )
+                if already_warned:
+                    out_d = res_schema.model_dump()
+                    out_d["behavioral_advisory_warning"] = str(bp_err)
+                    out_d["normative_override_applied"] = True
+                    return True, out_d
+                if warned_behavioral_signatures is not None:
+                    warned_behavioral_signatures.add(sig)
+                return False, (
+                    f"[Behavioral Advisory Warning — Normative Verification Requested]: {bp_err} "
+                    f"Re-affirm the same constraint if explicitly mandated by the statute to apply Normative Priority Override."
+                )
+            return False, f"- [Behavioral Compiler Error]: {bp_err}"
 
     return True, res_schema.model_dump()

@@ -77,6 +77,145 @@ def load_bpic2017_dataframe(
     return df
 
 
+def compute_declare_behavioral_profile(
+    df: pd.DataFrame,
+    min_support_occ: int = 100,
+    min_support_cases_for_occ: int = 50,
+    min_support_cases: int = 100,
+    min_support_prohibition: int = 1000,
+) -> Dict[str, Any]:
+    """
+    Khai phá Hồ sơ Hành vi Đầy đủ theo Ngữ nghĩa DECLARE (DECLARE-Faithful Behavioral Profile):
+      - Unary / Boundary (`Init`, `End`, `AtMostOne`, `Existence`, `Absence`): tỷ lệ đầu/cuối vết, số lần <= 1, độ phủ vết.
+      - Occurrence-level Precedence & Chain Precedence: đánh giá trên TOÀN BỘ lần xuất hiện của B (bao gồm cả vết chỉ có B).
+      - Occurrence-level Response & Chain Response: đánh giá trên TOÀN BỘ lần xuất hiện của A (xử lý chính xác vết lặp B->A->B).
+      - Purely Unordered Co-Existence & Not Co-Existence: P_co(B|A) và P_co(A|B) tách biệt hoàn toàn khỏi thứ tự thời gian.
+    Mọi trigger đều gắn ngưỡng hỗ trợ mẫu số tối thiểu (min_support_occ, min_support_prohibition).
+    """
+    if df.empty or "case:concept:name" not in df.columns or "concept:name" not in df.columns:
+        return {
+            "total_cases": 0,
+            "min_support_occ": min_support_occ,
+            "min_support_prohibition": min_support_prohibition,
+            "unary_stats": {},
+            "pair_stats": {},
+        }
+
+    work_df = df[["case:concept:name", "concept:name", "time:timestamp"]].copy()
+    work_df["time:timestamp"] = pd.to_datetime(work_df["time:timestamp"], utc=True)
+    work_df = work_df.sort_values(["case:concept:name", "time:timestamp"], kind="mergesort").reset_index(drop=True)
+
+    acts = sorted(work_df["concept:name"].dropna().unique().tolist())
+    act_to_idx = {a: i for i, a in enumerate(acts)}
+    k = len(acts)
+    act_codes = work_df["concept:name"].map(act_to_idx).to_numpy(dtype=np.int32)
+    case_ids, case_starts = np.unique(work_df["case:concept:name"].to_numpy(), return_index=True)
+    total_cases = len(case_ids)
+    case_ends = np.append(case_starts[1:], len(work_df))
+
+    cases_present = np.zeros(k, dtype=np.int64)
+    occ_total = np.zeros(k, dtype=np.int64)
+    init_count = np.zeros(k, dtype=np.int64)
+    end_count = np.zeros(k, dtype=np.int64)
+    at_most_one_cases = np.zeros(k, dtype=np.int64)
+    co_cases = np.zeros((k, k), dtype=np.int64)
+    resp_sat = np.zeros((k, k), dtype=np.int64)
+    prec_sat = np.zeros((k, k), dtype=np.int64)
+    ch_resp_sat = np.zeros((k, k), dtype=np.int64)
+    ch_prec_sat = np.zeros((k, k), dtype=np.int64)
+
+    for s, e in zip(case_starts, case_ends):
+        seq = act_codes[s:e]
+        seq_len = len(seq)
+        if seq_len == 0:
+            continue
+        init_count[seq[0]] += 1
+        end_count[seq[-1]] += 1
+        counts = np.bincount(seq, minlength=k)
+        present = counts > 0
+        cases_present += present
+        occ_total += counts
+        at_most_one_cases += (counts <= 1)
+        p_idx = np.flatnonzero(present)
+        co_cases[np.ix_(p_idx, p_idx)] += 1
+
+        if seq_len > 1:
+            a_prev = seq[:-1]
+            b_next = seq[1:]
+            np.add.at(ch_resp_sat, (a_prev, b_next), 1)
+            np.add.at(ch_prec_sat, (a_prev, b_next), 1)
+
+        first_pos: Dict[int, int] = {}
+        last_pos: Dict[int, int] = {}
+        for pos, code in enumerate(seq):
+            c = int(code)
+            if c not in first_pos:
+                first_pos[c] = pos
+            last_pos[c] = pos
+
+        p_list = list(first_pos.keys())
+        for pos, code in enumerate(seq):
+            c = int(code)
+            for other in p_list:
+                if pos < last_pos[other]:
+                    resp_sat[c, other] += 1
+                if pos > first_pos[other]:
+                    prec_sat[other, c] += 1
+
+    unary_stats: Dict[str, Dict[str, Any]] = {}
+    for i, a in enumerate(acts):
+        ca = int(cases_present[i])
+        oa = int(occ_total[i])
+        unary_stats[a] = {
+            "cases": ca,
+            "occ": oa,
+            "case_rate": round(ca / float(max(total_cases, 1)), 4),
+            "init_rate": round(int(init_count[i]) / float(max(total_cases, 1)), 4),
+            "end_rate": round(int(end_count[i]) / float(max(total_cases, 1)), 4),
+            "at_most_one_rate": round(int(at_most_one_cases[i]) / float(max(total_cases, 1)), 4),
+        }
+
+    pair_stats: Dict[str, Dict[str, Any]] = {}
+    for i, a in enumerate(acts):
+        ca = int(cases_present[i])
+        oa = int(occ_total[i])
+        if oa == 0:
+            continue
+        for j, b in enumerate(acts):
+            if i == j:
+                continue
+            cb = int(cases_present[j])
+            ob = int(occ_total[j])
+            if ob == 0:
+                continue
+            co_c = int(co_cases[i, j])
+            pair_stats[f"{a}||{b}"] = {
+                "occ_a": oa,
+                "occ_b": ob,
+                "cases_a": ca,
+                "cases_b": cb,
+                "co_cases": co_c,
+                "sup_prec": round(int(prec_sat[i, j]) / float(ob), 4),
+                "sup_resp": round(int(resp_sat[i, j]) / float(oa), 4),
+                "sup_ch_prec": round(int(ch_prec_sat[i, j]) / float(ob), 4),
+                "sup_ch_resp": round(int(ch_resp_sat[i, j]) / float(oa), 4),
+                "p_b_given_a": round(co_c / float(max(ca, 1)), 4),
+                "p_a_given_b": round(co_c / float(max(cb, 1)), 4),
+            }
+
+    return {
+        "total_cases": total_cases,
+        "min_support_occ": min_support_occ,
+        "min_support_cases_for_occ": min_support_cases_for_occ,
+        "min_support_cases": min_support_cases,
+        "min_support_prohibition": min_support_prohibition,
+        "min_support_prohibition_occ": min_support_prohibition,
+        "min_support_prohibition_cases": min_support_prohibition,
+        "unary_stats": unary_stats,
+        "pair_stats": pair_stats,
+    }
+
+
 def compute_behavioral_profile_matrix(
     df: pd.DataFrame,
     dfg: Dict[Tuple[str, str], int],
@@ -199,10 +338,14 @@ def compute_behavioral_profile_matrix(
         key=lambda x: (x["co_occurrence_rate"], -(x["cases_a"] + x["cases_b"]))
     )
 
+    declare_profile = compute_declare_behavioral_profile(df)
+
     return {
         "total_cases": total_cases,
+        "min_support_cases": min_support,
         "strict_causal_pairs": merged_pairs[:110],
         "mutually_exclusive_pairs": mutually_exclusive_pairs[:20],
+        "declare_profile": declare_profile,
     }
 
 
@@ -265,8 +408,21 @@ def extract_bpic2017_schema(
                 "applicable_activities": applicable_acts,
             }
 
-    # 4. Khám phá các cặp sự kiện nối tiếp phổ biến (Directly-Follows Graph)
-    dfg, start_acts, end_acts = pm4py.discover_dfg(df)
+    # 4. Lọc các hồ sơ đã hoàn tất (có trạng thái kết thúc A_Pending / A_Cancelled / A_Denied) theo giả định hậu kiểm
+    terminal_acts = {"A_Pending", "A_Cancelled", "A_Denied"}
+    raw_total_cases = int(df["case:concept:name"].nunique()) if "case:concept:name" in df.columns else 0
+    if "case:concept:name" in df.columns and "concept:name" in df.columns:
+        completed_case_ids = set(df.loc[df["concept:name"].isin(terminal_acts), "case:concept:name"].unique())
+        completed_df = df[df["case:concept:name"].isin(completed_case_ids)].copy()
+        completed_cases_used = int(len(completed_case_ids))
+        filtered_incomplete_cases = raw_total_cases - completed_cases_used
+    else:
+        completed_df = df
+        completed_cases_used = raw_total_cases
+        filtered_incomplete_cases = 0
+
+    # Khám phá các cặp sự kiện nối tiếp phổ biến (Directly-Follows Graph) trên tập hồ sơ đã hoàn tất
+    dfg, start_acts, end_acts = pm4py.discover_dfg(completed_df)
     # Chỉ giữ lại các cặp chuyển trạng thái xuất hiện >= 500 lần để lọc nhiễu
     frequent_transitions = [
         {"from": k[0], "to": k[1], "count": int(v)}
@@ -274,11 +430,17 @@ def extract_bpic2017_schema(
         if v >= 500 and k[0] != k[1]
     ][:30]
 
-    # 5. Tính Ma trận Quan hệ Hành vi (Behavioral Profile Matrix: Direct Succession, Eventually-Follows & Mutual Exclusion)
-    behavioral_profile = compute_behavioral_profile_matrix(df, dfg)
+    # 5. Tính Ma trận Quan hệ Hành vi trên tập hồ sơ đã hoàn tất
+    behavioral_profile = compute_behavioral_profile_matrix(completed_df, dfg)
 
     schema: Dict[str, Any] = {
         "dataset": "BPI Challenge 2017 (Consumer Loan Process)",
+        "trace_completion_filter": {
+            "raw_total_cases": raw_total_cases,
+            "filtered_incomplete_cases": filtered_incomplete_cases,
+            "completed_cases_used": completed_cases_used,
+            "terminal_activities": sorted(terminal_acts),
+        },
         "activity_aliases": {},
         "activity_descriptions": BPIC2017_ACTIVITY_DESCRIPTIONS,
         "valid_activities": all_activities,

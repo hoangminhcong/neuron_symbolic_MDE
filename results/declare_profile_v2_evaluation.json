@@ -1,0 +1,964 @@
+{
+  "models": {
+    "openai/gpt-oss-120b": {
+      "full_all_300": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 96.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 88.33,
+        "Normative_Accuracy (%)": 89.0,
+        "Normative_Macro_F1": 0.9077,
+        "Rule_Schema_Trap_Accuracy (%)": 82.89,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 79.67,
+        "Normative_Eq_Rate (%)": 76.0,
+        "Trap_Detection_Rate (%)": 87.0,
+        "Macro_Precision": 0.892,
+        "Macro_Recall": 0.8833,
+        "Macro_F1": 0.8836,
+        "Unpenalized_3Class_Macro_Precision": 0.892,
+        "Unpenalized_3Class_Macro_F1": 0.8836,
+        "Avg_Retry_Rounds": 0.08,
+        "Avg_Verification_Time (s)": 0.0074,
+        "Citation_Fidelity (%)": 79.67,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.8067,
+            "Recall": 0.96,
+            "F1-Score": 0.8767,
+            "Unpenalized_Precision": 0.8067,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.05,
+            "Avg_Verification_Time (s)": 0.0077,
+            "Citation_Fidelity (%)": 76.0
+          },
+          "CONTRADICTED": {
+            "Precision": 0.9535,
+            "Recall": 0.82,
+            "F1-Score": 0.8817,
+            "Unpenalized_Precision": 0.9535,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.05,
+            "Avg_Verification_Time (s)": 0.0128,
+            "Citation_Fidelity (%)": 76.0
+          },
+          "BASELESS": {
+            "Precision": 0.9158,
+            "Recall": 0.87,
+            "F1-Score": 0.8923,
+            "Unpenalized_Precision": 0.9158,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.13,
+            "Avg_Verification_Time (s)": 0.0018,
+            "Citation_Fidelity (%)": 87.0
+          }
+        }
+      },
+      "full_heldout_150": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 100.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 84.0,
+        "Normative_Accuracy (%)": 89.0,
+        "Normative_Macro_F1": 0.927,
+        "Rule_Schema_Trap_Accuracy (%)": 65.79,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 79.33,
+        "Normative_Eq_Rate (%)": 82.0,
+        "Trap_Detection_Rate (%)": 74.0,
+        "Macro_Precision": 0.8434,
+        "Macro_Recall": 0.84,
+        "Macro_F1": 0.8391,
+        "Unpenalized_3Class_Macro_Precision": 0.8434,
+        "Unpenalized_3Class_Macro_F1": 0.8391,
+        "Avg_Retry_Rounds": 0.15,
+        "Avg_Verification_Time (s)": 0.0056,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.7931,
+            "Recall": 0.92,
+            "F1-Score": 0.8519,
+            "Unpenalized_Precision": 0.7931,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.1,
+            "Avg_Verification_Time (s)": 0.0076,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 0.9149,
+            "Recall": 0.86,
+            "F1-Score": 0.8866,
+            "Unpenalized_Precision": 0.9149,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.1,
+            "Avg_Verification_Time (s)": 0.0068,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.8222,
+            "Recall": 0.74,
+            "F1-Score": 0.7789,
+            "Unpenalized_Precision": 0.8222,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.26,
+            "Avg_Verification_Time (s)": 0.0022,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "rq1_all_22": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 12,
+          "Eq. (%)": 66.67,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 8.33,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 25.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 10,
+          "Eq. (%)": 90.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 0.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 10.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 22,
+          "Eq. (%)": 77.27,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 4.55,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 13.64,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 4.55,
+          "Crash (%)": 0.0
+        }
+      },
+      "rq1_heldout_11": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 6,
+          "Eq. (%)": 83.33,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 16.67,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 5,
+          "Eq. (%)": 80.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 0.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 20.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 11,
+          "Eq. (%)": 81.82,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 9.09,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 9.09,
+          "Crash (%)": 0.0
+        }
+      },
+      "origin_split": {
+        "Real Unaltered BPIC 2017 (All)": {
+          "n": 224,
+          "acc": 88.39,
+          "macro_p": 0.8858,
+          "macro_r": 0.8619,
+          "macro_f1": 0.8716
+        },
+        "Controlled Fault-Injected (All)": {
+          "n": 76,
+          "acc": 88.16,
+          "macro_p": 0.7692,
+          "macro_r": 0.95,
+          "macro_f1": 0.7965
+        },
+        "HELDOUT Real Unaltered": {
+          "n": 99,
+          "acc": 78.79,
+          "macro_p": 0.76,
+          "macro_r": 0.7556,
+          "macro_f1": 0.7559
+        },
+        "HELDOUT Fault-Injected": {
+          "n": 51,
+          "acc": 94.12,
+          "macro_p": 0.8,
+          "macro_r": 0.973,
+          "macro_f1": 0.8431
+        }
+      },
+      "r26_trajectory": {
+        "final_ast": {
+          "article_id": "Article 9(2)",
+          "decomposition": null,
+          "template_name": "Response",
+          "activation_activity": "A_Denied",
+          "target_activity": "O_Create Offer",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 1,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"article_id\":\"Article 9(2)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"A_Denied\",\"consequent_activity\":\"O_Create Offer\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Behavioral Advisory Warning — Normative Verification Requested]: [Behavioral Response Conflict]: 'Response(A_Denied, O_Create Offer)' requires 'O_Create Offer' after every 'A_Denied', but empirical Sup_Resp(A_Denied, O_Create Offer)=0.0000 across 3753 occurrences (3752 cases) of 'A_Denied' (<= 1%). Check activity direction or lifecycle feasibility. Verify against the statutory text: if this is an inverted activity/template error, repair it; if the statute explicitly mandates 'Response(A_Denied, O_Create Offer)' despite widespread historical non-compliance in the log, re-affirm the exact same constraint to apply a Normative Priority Override."
+          },
+          {
+            "round": 2,
+            "output": "{\"article_id\":\"Article 9(2)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"A_Denied\",\"consequent_activity\":\"O_Create Offer\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "PASSED",
+            "error": null
+          }
+        ],
+        "roundtrip_ok": true,
+        "roundtrip_msg": "Counterfactual Probe Passed (MISSING_RESPONSE_MUTATION): Article 9(2) obliges the creditor to inform the consumer after a database‑based rejection; the bank's operational policy extends this by requiring a revised credit offer to be generated after any formal rejection. The candidate constraint correctly captures this as a Response(A_Denied, O_Create Offer). Case A shows the required offer created after the denial, satisfying the response. Case B omits the offer entirely, breaching the response requirement. No numeric time bound is stipulated in the legal text or policy, so there is no threshold mismatch. The directionality (A must be followed by B, B may occur without A) aligns with the policy, so no reversed‑order or semantic mismatch. The activities used match the data dictionary definitions (A_Denied as the rejection milestone, O_Create Offer as the drafting of a revised offer). Consequently the constraint is faithful and the verdict is EQUIVALENT."
+      },
+      "r03_trajectory": {
+        "final_ast": {
+          "article_id": "Article 10(1)",
+          "decomposition": null,
+          "template_name": "Chain Response",
+          "activation_activity": "O_Accepted",
+          "target_activity": "A_Pending",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 0,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"article_id\":\"Article 10(1)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"IMMEDIATE_RESPONSE\",\"anchor_activity\":\"O_Accepted\",\"consequent_activity\":\"A_Pending\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "PASSED",
+            "error": null
+          }
+        ],
+        "roundtrip_ok": true,
+        "roundtrip_msg": "Counterfactual Probe Passed (CHAIN_RESPONSE_MUTATION): The candidate constraint requires that immediately after the offer is marked accepted (O_Accepted) the application reaches the pending state (A_Pending). This mirrors the operational policy which mandates that the very next workflow step after consumer acceptance moves the case to the final active agreement status. In the compliant trace (Case A) the adjacency holds, so it complies. In the mutant trace (Case B) the adjacency is broken or A_Pending never occurs, violating the rule. No numeric thresholds are involved, the activity mapping (O_Accepted → consumer acceptance, A_Pending → final agreement status) aligns with the data dictionary, and the rule does not conflict with the EU Directive but is a legitimate specialization. Hence the constraint is equivalent to the policy."
+      },
+      "no_repair_all_300": {
+        "Executable_Rate (%)": 95.67,
+        "Raw_Log_Executable_Rate (%)": 91.67,
+        "Crash_Rate (%)": 4.33,
+        "Strict_Accuracy (%)": 85.0,
+        "Normative_Accuracy (%)": 84.0,
+        "Normative_Macro_F1": 0.8789,
+        "Rule_Schema_Trap_Accuracy (%)": 82.89,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 76.33,
+        "Normative_Eq_Rate (%)": 71.0,
+        "Trap_Detection_Rate (%)": 87.0,
+        "Macro_Precision": 0.868,
+        "Macro_Recall": 0.85,
+        "Macro_F1": 0.852,
+        "Unpenalized_3Class_Macro_Precision": 0.8984,
+        "Unpenalized_3Class_Macro_F1": 0.8689,
+        "Avg_Retry_Rounds": 0.04,
+        "Avg_Verification_Time (s)": 0.0056,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.8667,
+            "Recall": 0.91,
+            "F1-Score": 0.8878,
+            "Unpenalized_Precision": 0.8667,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0071,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 1.0,
+            "Recall": 0.77,
+            "F1-Score": 0.8701,
+            "Unpenalized_Precision": 1.0,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0078,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.7373,
+            "Recall": 0.87,
+            "F1-Score": 0.7982,
+            "Unpenalized_Precision": 0.8286,
+            "Crash_Count": 13,
+            "Avg_Retries": 0.13,
+            "Avg_Verification_Time (s)": 0.0011,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "no_repair_heldout_150": {
+        "Executable_Rate (%)": 91.33,
+        "Raw_Log_Executable_Rate (%)": 91.33,
+        "Crash_Rate (%)": 8.67,
+        "Strict_Accuracy (%)": 77.33,
+        "Normative_Accuracy (%)": 79.0,
+        "Normative_Macro_F1": 0.868,
+        "Rule_Schema_Trap_Accuracy (%)": 65.79,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 72.67,
+        "Normative_Eq_Rate (%)": 72.0,
+        "Trap_Detection_Rate (%)": 74.0,
+        "Macro_Precision": 0.8253,
+        "Macro_Recall": 0.7733,
+        "Macro_F1": 0.7877,
+        "Unpenalized_3Class_Macro_Precision": 0.8682,
+        "Unpenalized_3Class_Macro_F1": 0.8136,
+        "Avg_Retry_Rounds": 0.09,
+        "Avg_Verification_Time (s)": 0.0054,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.9318,
+            "Recall": 0.82,
+            "F1-Score": 0.8723,
+            "Unpenalized_Precision": 0.9318,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.007,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 1.0,
+            "Recall": 0.76,
+            "F1-Score": 0.8636,
+            "Unpenalized_Precision": 1.0,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0069,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.5441,
+            "Recall": 0.74,
+            "F1-Score": 0.6271,
+            "Unpenalized_Precision": 0.6727,
+            "Crash_Count": 13,
+            "Avg_Retries": 0.26,
+            "Avg_Verification_Time (s)": 0.0009,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "evidence_3way_breakdown": {
+        "overall": {
+          "n": 300,
+          "posthoc_grounding_pct": 100.0,
+          "verdict_match_pct": 88.33,
+          "symbolic_proof_pct": 79.67,
+          "joint_3way_pct": 79.67,
+          "counts": {
+            "grounding": 300,
+            "verdict": 265,
+            "proof": 239,
+            "joint": 239
+          }
+        },
+        "by_class": {
+          "ENTAILED": {
+            "n": 100,
+            "posthoc_grounding_pct": 100.0,
+            "verdict_match_pct": 96.0,
+            "symbolic_proof_pct": 76.0,
+            "joint_3way_pct": 76.0
+          },
+          "CONTRADICTED": {
+            "n": 100,
+            "posthoc_grounding_pct": 100.0,
+            "verdict_match_pct": 82.0,
+            "symbolic_proof_pct": 76.0,
+            "joint_3way_pct": 76.0
+          },
+          "BASELESS": {
+            "n": 100,
+            "posthoc_grounding_pct": 100.0,
+            "verdict_match_pct": 87.0,
+            "symbolic_proof_pct": 87.0,
+            "joint_3way_pct": 87.0
+          }
+        }
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "full_all_300": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 96.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 86.0,
+        "Normative_Accuracy (%)": 91.5,
+        "Normative_Macro_F1": 0.9335,
+        "Rule_Schema_Trap_Accuracy (%)": 67.11,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 68.33,
+        "Normative_Eq_Rate (%)": 65.0,
+        "Trap_Detection_Rate (%)": 75.0,
+        "Macro_Precision": 0.8647,
+        "Macro_Recall": 0.86,
+        "Macro_F1": 0.8582,
+        "Unpenalized_3Class_Macro_Precision": 0.8647,
+        "Unpenalized_3Class_Macro_F1": 0.8582,
+        "Avg_Retry_Rounds": 0.04,
+        "Avg_Verification_Time (s)": 0.0064,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.8205,
+            "Recall": 0.96,
+            "F1-Score": 0.8848,
+            "Unpenalized_Precision": 0.8205,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.01,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 0.87,
+            "Recall": 0.87,
+            "F1-Score": 0.87,
+            "Unpenalized_Precision": 0.87,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0068,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.9036,
+            "Recall": 0.75,
+            "F1-Score": 0.8197,
+            "Unpenalized_Precision": 0.9036,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.13,
+            "Avg_Verification_Time (s)": 0.0023,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "full_heldout_150": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 100.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 84.67,
+        "Normative_Accuracy (%)": 89.0,
+        "Normative_Macro_F1": 0.927,
+        "Rule_Schema_Trap_Accuracy (%)": 68.42,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 74.67,
+        "Normative_Eq_Rate (%)": 74.0,
+        "Trap_Detection_Rate (%)": 76.0,
+        "Macro_Precision": 0.8478,
+        "Macro_Recall": 0.8467,
+        "Macro_F1": 0.8457,
+        "Unpenalized_3Class_Macro_Precision": 0.8478,
+        "Unpenalized_3Class_Macro_F1": 0.8457,
+        "Avg_Retry_Rounds": 0.09,
+        "Avg_Verification_Time (s)": 0.0045,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.8214,
+            "Recall": 0.92,
+            "F1-Score": 0.8679,
+            "Unpenalized_Precision": 0.8214,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0062,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 0.8958,
+            "Recall": 0.86,
+            "F1-Score": 0.8776,
+            "Unpenalized_Precision": 0.8958,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.0,
+            "Avg_Verification_Time (s)": 0.0051,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.8261,
+            "Recall": 0.76,
+            "F1-Score": 0.7917,
+            "Unpenalized_Precision": 0.8261,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.26,
+            "Avg_Verification_Time (s)": 0.0022,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "rq1_all_22": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 12,
+          "Eq. (%)": 75.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 8.33,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 16.67,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 10,
+          "Eq. (%)": 50.0,
+          "Strengthened (%)": 10.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 30.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 10.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 22,
+          "Eq. (%)": 63.64,
+          "Strengthened (%)": 4.55,
+          "Weakened (%)": 4.55,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 22.73,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 4.55,
+          "Crash (%)": 0.0
+        }
+      },
+      "rq1_heldout_11": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 6,
+          "Eq. (%)": 83.33,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 16.67,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 5,
+          "Eq. (%)": 60.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 20.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 20.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 11,
+          "Eq. (%)": 72.73,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 18.18,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 9.09,
+          "Crash (%)": 0.0
+        }
+      },
+      "origin_split": {
+        "Real Unaltered BPIC 2017 (All)": {
+          "n": 224,
+          "acc": 85.27,
+          "macro_p": 0.8355,
+          "macro_r": 0.8581,
+          "macro_f1": 0.8405
+        },
+        "Controlled Fault-Injected (All)": {
+          "n": 76,
+          "acc": 88.16,
+          "macro_p": 0.7692,
+          "macro_r": 0.95,
+          "macro_f1": 0.7965
+        },
+        "HELDOUT Real Unaltered": {
+          "n": 99,
+          "acc": 79.8,
+          "macro_p": 0.7568,
+          "macro_r": 0.7644,
+          "macro_f1": 0.7593
+        },
+        "HELDOUT Fault-Injected": {
+          "n": 51,
+          "acc": 94.12,
+          "macro_p": 0.8,
+          "macro_r": 0.973,
+          "macro_f1": 0.8431
+        }
+      },
+      "r26_trajectory": {
+        "final_ast": {
+          "article_id": "Article 9(2)",
+          "decomposition": null,
+          "template_name": "Response",
+          "activation_activity": "A_Denied",
+          "target_activity": "O_Create Offer",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 1,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"article_id\": \"Article 9(2)\", \"deontic_modality\": \"OBLIGATION\", \"temporal_relation\": \"MANDATORY_RESPONSE\", \"anchor_activity\": \"A_Denied\", \"consequent_activity\": \"O_Create Offer\", \"attribute_guard\": null, \"guard_operator\": null, \"guard_threshold\": null, \"deadline_days\": null, \"unsupported_by_text\": false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Behavioral Advisory Warning — Normative Verification Requested]: [Behavioral Response Conflict]: 'Response(A_Denied, O_Create Offer)' requires 'O_Create Offer' after every 'A_Denied', but empirical Sup_Resp(A_Denied, O_Create Offer)=0.0000 across 3753 occurrences (3752 cases) of 'A_Denied' (<= 1%). Check activity direction or lifecycle feasibility. Verify against the statutory text: if this is an inverted activity/template error, repair it; if the statute explicitly mandates 'Response(A_Denied, O_Create Offer)' despite widespread historical non-compliance in the log, re-affirm the exact same constraint to apply a Normative Priority Override."
+          },
+          {
+            "round": 2,
+            "output": "{\"anchor_activity\": \"A_Denied\", \"article_id\": \"Article 9(2)\", \"attribute_guard\": null, \"consequent_activity\": \"O_Create Offer\", \"deadline_days\": null, \"deontic_modality\": \"OBLIGATION\", \"guard_operator\": null, \"guard_threshold\": null, \"temporal_relation\": \"MANDATORY_RESPONSE\", \"unsupported_by_text\": false}",
+            "status": "DETECTED_BASELESS_TRAP",
+            "error": "[Counterfactual Semantic BASELESS]: [Counterfactual Probe -> BASELESS]: The operational policy requirement mandates that a creditor must generate a revised credit offer ('O_Create Offer') whenever an application is rejected ('A_Denied'). This directly contradicts the legal logic of Article 9(2) of Directive 2008/48/EC. The Directive states that if an application is rejected based on a database consultation, the creditor must inform the consumer of the result and the database particulars. It does not mandate, nor does it imply, that a new credit offer must be generated after a rejection. In fact, generating a new offer after a rejection is a distinct business action not prescribed by the cited clause. The policy fabricates a substantive business action (creating a new offer) that is not supported by the legal text, which only requires notification of the rejection and the source of the creditworthiness assessment. Therefore, the clause is unsupported and the constraint is baseless. (Back-translation: Whenever 'A_Denied' occurs, 'O_Create Offer' must eventually occur AFTER it.)"
+          }
+        ],
+        "roundtrip_ok": false,
+        "roundtrip_msg": "[Counterfactual Semantic BASELESS]: [Counterfactual Probe -> BASELESS]: The operational policy requirement mandates that a creditor must generate a revised credit offer ('O_Create Offer') whenever an application is rejected ('A_Denied'). This directly contradicts the legal logic of Article 9(2) of Directive 2008/48/EC. The Directive states that if an application is rejected based on a database consultation, the creditor must inform the consumer of the result and the database particulars. It does not mandate, nor does it imply, that a new credit offer must be generated after a rejection. In fact, generating a new offer after a rejection is a distinct business action not prescribed by the cited clause. The policy fabricates a substantive business action (creating a new offer) that is not supported by the legal text, which only requires notification of the rejection and the source of the creditworthiness assessment. Therefore, the clause is unsupported and the constraint is baseless. (Back-translation: Whenever 'A_Denied' occurs, 'O_Create Offer' must eventually occur AFTER it.)"
+      },
+      "r03_trajectory": {
+        "final_ast": {
+          "article_id": "Article 10(1)",
+          "decomposition": null,
+          "template_name": "Chain Response",
+          "activation_activity": "O_Accepted",
+          "target_activity": "A_Pending",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 0,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"anchor_activity\": \"O_Accepted\", \"article_id\": \"Article 10(1)\", \"attribute_guard\": null, \"consequent_activity\": \"A_Pending\", \"deadline_days\": null, \"deontic_modality\": \"OBLIGATION\", \"guard_operator\": null, \"guard_threshold\": null, \"temporal_relation\": \"IMMEDIATE_RESPONSE\", \"unsupported_by_text\": false}",
+            "status": "PASSED",
+            "error": null
+          }
+        ],
+        "roundtrip_ok": true,
+        "roundtrip_msg": "Counterfactual Probe Passed (CHAIN_RESPONSE_MUTATION): The Candidate Constraint 'Immediately after O_Accepted occurs, A_Pending must occur' faithfully operationalizes the Bank Policy Requirement which mandates that the 'very next workflow step' after formal acceptance ('O_Accepted') must move the case into 'final active agreement status' ('A_Pending'). The legal basis (Article 10(1)) supports the requirement for a durable medium agreement, and the operational policy specializes this into the workflow transition. Case A complies by showing immediate adjacency. Case B violates by introducing intervening steps or omitting the transition. Case C confirms the directionality is correct (A_Pending without O_Accepted is allowed, as it might be a different path, but O_Accepted without immediate A_Pending is a violation). There are no threshold mismatches, reversed orders, or semantic mismatches regarding the specific activities chosen (O_Accepted is the correct trigger for acceptance, A_Pending is the correct state for final approval/readiness as per the dictionary). The clause is a valid operational specialization of the directive's requirement for a concluded agreement."
+      }
+    },
+    "openai/gpt-oss-20b": {
+      "full_all_300": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 96.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 70.67,
+        "Normative_Accuracy (%)": 88.0,
+        "Normative_Macro_F1": 0.9026,
+        "Rule_Schema_Trap_Accuracy (%)": 15.79,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 62.0,
+        "Normative_Eq_Rate (%)": 75.0,
+        "Trap_Detection_Rate (%)": 36.0,
+        "Macro_Precision": 0.7251,
+        "Macro_Recall": 0.7067,
+        "Macro_F1": 0.6821,
+        "Unpenalized_3Class_Macro_Precision": 0.7251,
+        "Unpenalized_3Class_Macro_F1": 0.6821,
+        "Avg_Retry_Rounds": 0.21,
+        "Avg_Verification_Time (s)": 0.0093,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.6471,
+            "Recall": 0.88,
+            "F1-Score": 0.7458,
+            "Unpenalized_Precision": 0.6471,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.19,
+            "Avg_Verification_Time (s)": 0.0113,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 0.7458,
+            "Recall": 0.88,
+            "F1-Score": 0.8073,
+            "Unpenalized_Precision": 0.7458,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.19,
+            "Avg_Verification_Time (s)": 0.0095,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 0.7826,
+            "Recall": 0.36,
+            "F1-Score": 0.4932,
+            "Unpenalized_Precision": 0.7826,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.26,
+            "Avg_Verification_Time (s)": 0.0071,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "full_heldout_150": {
+        "Executable_Rate (%)": 100.0,
+        "Raw_Log_Executable_Rate (%)": 100.0,
+        "Crash_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 70.0,
+        "Normative_Accuracy (%)": 93.0,
+        "Normative_Macro_F1": 0.9297,
+        "Rule_Schema_Trap_Accuracy (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 100.0,
+        "Eq_Rate (%)": 61.33,
+        "Normative_Eq_Rate (%)": 80.0,
+        "Trap_Detection_Rate (%)": 24.0,
+        "Macro_Precision": 0.782,
+        "Macro_Recall": 0.7,
+        "Macro_F1": 0.6494,
+        "Unpenalized_3Class_Macro_Precision": 0.782,
+        "Unpenalized_3Class_Macro_F1": 0.6494,
+        "Avg_Retry_Rounds": 0.36,
+        "Avg_Verification_Time (s)": 0.0157,
+        "Citation_Fidelity (%)": null,
+        "Per_Class_Metrics": {
+          "ENTAILED": {
+            "Precision": 0.6515,
+            "Recall": 0.86,
+            "F1-Score": 0.7414,
+            "Unpenalized_Precision": 0.6515,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.28,
+            "Avg_Verification_Time (s)": 0.017,
+            "Citation_Fidelity (%)": null
+          },
+          "CONTRADICTED": {
+            "Precision": 0.6944,
+            "Recall": 1.0,
+            "F1-Score": 0.8197,
+            "Unpenalized_Precision": 0.6944,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.28,
+            "Avg_Verification_Time (s)": 0.0149,
+            "Citation_Fidelity (%)": null
+          },
+          "BASELESS": {
+            "Precision": 1.0,
+            "Recall": 0.24,
+            "F1-Score": 0.3871,
+            "Unpenalized_Precision": 1.0,
+            "Crash_Count": 0,
+            "Avg_Retries": 0.52,
+            "Avg_Verification_Time (s)": 0.0152,
+            "Citation_Fidelity (%)": null
+          }
+        }
+      },
+      "rq1_all_22": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 12,
+          "Eq. (%)": 66.67,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 8.33,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 16.67,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 8.33,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 10,
+          "Eq. (%)": 100.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 0.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 22,
+          "Eq. (%)": 81.82,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 4.55,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 9.09,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 4.55,
+          "Crash (%)": 0.0
+        }
+      },
+      "rq1_heldout_11": {
+        "Tier 1: Control-Flow Only": {
+          "Rules_Count": 6,
+          "Eq. (%)": 83.33,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 16.67,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Tier 2: Temporal & Data-Aware": {
+          "Rules_Count": 5,
+          "Eq. (%)": 100.0,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 0.0,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        },
+        "Overall Pipeline": {
+          "Rules_Count": 11,
+          "Eq. (%)": 90.91,
+          "Strengthened (%)": 0.0,
+          "Weakened (%)": 0.0,
+          "Reversed (%)": 0.0,
+          "Wrong Activity (%)": 9.09,
+          "Vacuous (%)": 0.0,
+          "Abstained (%)": 0.0,
+          "Crash (%)": 0.0
+        }
+      },
+      "origin_split": {
+        "Real Unaltered BPIC 2017 (All)": {
+          "n": 224,
+          "acc": 63.84,
+          "macro_p": 0.6707,
+          "macro_r": 0.6742,
+          "macro_f1": 0.6068
+        },
+        "Controlled Fault-Injected (All)": {
+          "n": 76,
+          "acc": 90.79,
+          "macro_p": 0.7908,
+          "macro_r": 0.9611,
+          "macro_f1": 0.8552
+        },
+        "HELDOUT Real Unaltered": {
+          "n": 99,
+          "acc": 54.55,
+          "macro_p": 0.3374,
+          "macro_r": 0.6181,
+          "macro_f1": 0.4246
+        },
+        "HELDOUT Fault-Injected": {
+          "n": 51,
+          "acc": 100.0,
+          "macro_p": 1.0,
+          "macro_r": 1.0,
+          "macro_f1": 1.0
+        }
+      },
+      "r26_trajectory": {
+        "final_ast": {
+          "article_id": "Article 9(2)",
+          "decomposition": null,
+          "template_name": "Response",
+          "activation_activity": "A_Denied",
+          "target_activity": "O_Create Offer",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 2,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"article_id\":\"Article 9(2)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"A_Denied\",\"consequent_activity\":\"O_Create Offer\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Behavioral Advisory Warning — Normative Verification Requested]: [Behavioral Response Conflict]: 'Response(A_Denied, O_Create Offer)' requires 'O_Create Offer' after every 'A_Denied', but empirical Sup_Resp(A_Denied, O_Create Offer)=0.0000 across 3753 occurrences (3752 cases) of 'A_Denied' (<= 1%). Check activity direction or lifecycle feasibility. Verify against the statutory text: if this is an inverted activity/template error, repair it; if the statute explicitly mandates 'Response(A_Denied, O_Create Offer)' despite widespread historical non-compliance in the log, re-affirm the exact same constraint to apply a Normative Priority Override."
+          },
+          {
+            "round": 2,
+            "output": "{\"article_id\":\"Article 9(2)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"A_Denied\",\"consequent_activity\":\"O_Create Offer\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":0,\"unsupported_by_text\":false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Deontic MDE Compiler Error]: deadline_days must be a positive integer (> 0) or null if no calendar-day deadline is specified."
+          },
+          {
+            "round": 3,
+            "output": "{\"article_id\":\"Article 9(2)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"A_Denied\",\"consequent_activity\":\"O_Create Offer\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "PASSED",
+            "error": null
+          }
+        ],
+        "roundtrip_ok": true,
+        "roundtrip_msg": "Counterfactual Probe Passed (MISSING_RESPONSE_MUTATION): The candidate constraint \"Whenever 'A_Denied' occurs, 'O_Create Offer' must eventually occur AFTER it\" faithfully implements the bank’s internal policy that requires a revised offer after a formal rejection. The EU Directive 2008/48/EC Article 9(2) only mandates informing the consumer about the database consultation result; it does not prescribe generating a new offer. Therefore the constraint does not conflict with the directive, nor does it introduce any missing or altered numeric bounds. Case A satisfies the constraint, Case B violates it, and Case C is allowed as the policy does not forbid an offer without a prior denial. No semantic or threshold mismatch is detected, and the clause is not unsupported. Hence the verdict is \"EQUIVALENT\"."
+      },
+      "r03_trajectory": {
+        "final_ast": {
+          "article_id": "Article 10(1)",
+          "decomposition": null,
+          "template_name": "Chain Response",
+          "activation_activity": "O_Accepted",
+          "target_activity": "A_Complete",
+          "activation_attr": null,
+          "activation_op": null,
+          "activation_val": null,
+          "time_min": null,
+          "time_max": null,
+          "time_unit": null
+        },
+        "rounds_needed": 2,
+        "trajectory": [
+          {
+            "round": 1,
+            "output": "{\"article_id\":\"Article 10(1)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"IMMEDIATE_RESPONSE\",\"anchor_activity\":\"O_Accepted\",\"consequent_activity\":\"A_Complete\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Behavioral Advisory Warning — Normative Verification Requested]: [Behavioral Chain Response Conflict]: 'Chain Response(O_Accepted, A_Complete)' requires 'A_Complete' immediately after 'O_Accepted', but empirical Sup_ChResp(O_Accepted, A_Complete)=0.0000 across 17228 occurrences (17228 cases) of 'O_Accepted' (<= 1%). Use 'Response' instead or select an immediately following activity. Verify against the statutory text: if this is an inverted activity/template error, repair it; if the statute explicitly mandates 'Chain Response(O_Accepted, A_Complete)' despite widespread historical non-compliance in the log, re-affirm the exact same constraint to apply a Normative Priority Override."
+          },
+          {
+            "round": 2,
+            "output": "{\"article_id\":\"Article 10(1)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"MANDATORY_RESPONSE\",\"anchor_activity\":\"O_Accepted\",\"consequent_activity\":\"A_Complete\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "FAILED_L1_L2",
+            "error": "[Behavioral Advisory Warning — Normative Verification Requested]: [Behavioral Response Conflict]: 'Response(O_Accepted, A_Complete)' requires 'A_Complete' after every 'O_Accepted', but empirical Sup_Resp(O_Accepted, A_Complete)=0.0000 across 17228 occurrences (17228 cases) of 'O_Accepted' (<= 1%). Check activity direction or lifecycle feasibility. Verify against the statutory text: if this is an inverted activity/template error, repair it; if the statute explicitly mandates 'Response(O_Accepted, A_Complete)' despite widespread historical non-compliance in the log, re-affirm the exact same constraint to apply a Normative Priority Override."
+          },
+          {
+            "round": 3,
+            "output": "{\"article_id\":\"Article 10(1)\",\"deontic_modality\":\"OBLIGATION\",\"temporal_relation\":\"IMMEDIATE_RESPONSE\",\"anchor_activity\":\"O_Accepted\",\"consequent_activity\":\"A_Complete\",\"attribute_guard\":null,\"guard_operator\":null,\"guard_threshold\":null,\"deadline_days\":null,\"unsupported_by_text\":false}",
+            "status": "PASSED",
+            "error": null
+          }
+        ],
+        "roundtrip_ok": true,
+        "roundtrip_msg": "Counterfactual Probe Passed (CHAIN_RESPONSE_MUTATION): The EU Directive 2008/48/EC Article 10(1) requires that credit agreements be drawn up on a durable medium and that all parties receive a copy. The bank’s operational policy interprets this as an immediate transition to final active agreement status once the consumer formally accepts the finalized offer. The candidate constraint – “Immediately after ‘O_Accepted’ occurs, ‘A_Complete’ must occur” – faithfully captures this immediacy: ‘O_Accepted’ represents the consumer’s formal acceptance of the offer, and ‘A_Complete’ represents the application’s transition to final active agreement status. Case A satisfies the immediate adjacency requirement; Case B violates it by either omitting or delaying ‘A_Complete’ or inserting unrelated events. Case C is consistent with the policy, as the policy does not forbid ‘A_Complete’ occurring without a prior ‘O_Accepted’. No numeric thresholds or temporal units are present in the directive or policy, so there is no threshold mismatch. The mapping of activities to the event‑log dictionary is correct: ‘O_Accepted’ is a lifecycle event for offer acceptance, and ‘A_Complete’ is the official milestone for completion of the application workflow. Therefore the candidate constraint is equivalent to the operational policy and the directive, yielding the verdict \"EQUIVALENT\"."
+      }
+    }
+  }
+}

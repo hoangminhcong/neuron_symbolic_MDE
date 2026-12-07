@@ -1,0 +1,256 @@
+{
+  "benchmark": "External Validation V1 (80) & V2 (45) — van der Aa et al. (CAiSE 2019) & Park et al. (DSS 2026)",
+  "model": "openai/gpt-oss-120b",
+  "splits": {
+    "V1": {
+      "num_sentences": 80,
+      "van_der_aa_2019_published": {
+        "template_accuracy_pct": 53.8,
+        "note": "Published in Park et al. (DSS 2026) — Rule-based NLP (van der Aa et al., CAiSE 2019)"
+      },
+      "park_dss_2026_finetuned_gemma7b": {
+        "samples": 80,
+        "template_errors": 1,
+        "template_accuracy_pct": 98.75,
+        "precision_a2": 0.9,
+        "recall_a2": 0.9,
+        "f1_a2": 0.9,
+        "precision_a4": 0.93,
+        "recall_a4": 0.93,
+        "f1_a4": 0.93,
+        "reversed_direction_pct": 0.0,
+        "empty_predictions": 0,
+        "per_template_accuracy_pct": {
+          "End": 100.0,
+          "Init": 91.67,
+          "Precedence": 100.0,
+          "Response": 100.0
+        }
+      },
+      "oracle_ceiling": {
+        "samples": 80,
+        "template_errors": 0,
+        "template_accuracy_pct": 100.0,
+        "precision_a2": 1.0,
+        "recall_a2": 1.0,
+        "f1_a2": 1.0,
+        "precision_a4": 1.0,
+        "recall_a4": 1.0,
+        "f1_a4": 1.0,
+        "reversed_direction_pct": 0.0,
+        "empty_predictions": 0,
+        "per_template_accuracy_pct": {
+          "End": 100.0,
+          "Init": 100.0,
+          "Precedence": 100.0,
+          "Response": 100.0
+        },
+        "compiled_ok": 80
+      },
+      "evaluated_systems": {
+        "Direct AST One-Shot (openai/gpt-oss-120b)": {
+          "samples": 80,
+          "template_errors": 8,
+          "template_accuracy_pct": 90.0,
+          "precision_a2": 0.7771,
+          "recall_a2": 0.7771,
+          "f1_a2": 0.7771,
+          "precision_a4": 0.8192,
+          "recall_a4": 0.8192,
+          "f1_a4": 0.8192,
+          "reversed_direction_pct": 4.62,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 66.67,
+            "Init": 83.33,
+            "Precedence": 92.86,
+            "Response": 91.89
+          },
+          "avg_llm_calls": 1.0,
+          "avg_est_tokens": 1041.1,
+          "avg_latency_sec": 0.0
+        },
+        "Deontic PIM Compiler (openai/gpt-oss-120b, Zero-FT)": {
+          "samples": 80,
+          "template_errors": 6,
+          "template_accuracy_pct": 92.5,
+          "precision_a2": 0.799,
+          "recall_a2": 0.799,
+          "f1_a2": 0.799,
+          "precision_a4": 0.8413,
+          "recall_a4": 0.8413,
+          "f1_a4": 0.8413,
+          "reversed_direction_pct": 0.0,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 0.0,
+            "Init": 83.33,
+            "Precedence": 100.0,
+            "Response": 97.3
+          },
+          "avg_llm_calls": 1.0,
+          "avg_est_tokens": 1881.6,
+          "avg_latency_sec": 0.0
+        },
+        "Deontic PIM + Counterfactual Probing (openai/gpt-oss-120b, Zero-FT)": {
+          "samples": 80,
+          "template_errors": 6,
+          "template_accuracy_pct": 92.5,
+          "precision_a2": 0.799,
+          "recall_a2": 0.799,
+          "f1_a2": 0.799,
+          "precision_a4": 0.8413,
+          "recall_a4": 0.8413,
+          "f1_a4": 0.8413,
+          "reversed_direction_pct": 0.0,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 0.0,
+            "Init": 83.33,
+            "Precedence": 100.0,
+            "Response": 97.3
+          },
+          "avg_llm_calls": 2.01,
+          "avg_est_tokens": 2901.1,
+          "avg_latency_sec": 0.0
+        }
+      }
+    },
+    "V2": {
+      "num_sentences": 45,
+      "van_der_aa_2019_published": {
+        "template_accuracy_pct": 82.2,
+        "note": "Published in Park et al. (DSS 2026) — Rule-based NLP (van der Aa et al., CAiSE 2019)"
+      },
+      "park_dss_2026_finetuned_gemma7b": {
+        "samples": 45,
+        "template_errors": 2,
+        "template_accuracy_pct": 95.56,
+        "precision_a2": 0.9222,
+        "recall_a2": 0.9222,
+        "f1_a2": 0.9222,
+        "precision_a4": 0.9333,
+        "recall_a4": 0.9333,
+        "f1_a4": 0.9333,
+        "reversed_direction_pct": 2.5,
+        "empty_predictions": 0,
+        "per_template_accuracy_pct": {
+          "End": 100.0,
+          "Init": 100.0,
+          "Precedence": 96.15,
+          "Response": 92.86
+        }
+      },
+      "oracle_ceiling": {
+        "samples": 45,
+        "template_errors": 0,
+        "template_accuracy_pct": 100.0,
+        "precision_a2": 0.9833,
+        "recall_a2": 0.9833,
+        "f1_a2": 0.9833,
+        "precision_a4": 0.9889,
+        "recall_a4": 0.9889,
+        "f1_a4": 0.9889,
+        "reversed_direction_pct": 0.0,
+        "empty_predictions": 0,
+        "per_template_accuracy_pct": {
+          "End": 100.0,
+          "Init": 100.0,
+          "Precedence": 100.0,
+          "Response": 100.0
+        },
+        "compiled_ok": 45
+      },
+      "evaluated_systems": {
+        "Direct AST One-Shot (openai/gpt-oss-120b)": {
+          "samples": 45,
+          "template_errors": 11,
+          "template_accuracy_pct": 75.56,
+          "precision_a2": 0.8167,
+          "recall_a2": 0.8167,
+          "f1_a2": 0.8167,
+          "precision_a4": 0.7963,
+          "recall_a4": 0.7963,
+          "f1_a4": 0.7963,
+          "reversed_direction_pct": 7.5,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 100.0,
+            "Init": 100.0,
+            "Precedence": 73.08,
+            "Response": 71.43
+          },
+          "avg_llm_calls": 1.0,
+          "avg_est_tokens": 1040.3,
+          "avg_latency_sec": 0.0
+        },
+        "Direct AST + Permission Hint (openai/gpt-oss-120b, Control)": {
+          "samples": 45,
+          "template_errors": 4,
+          "template_accuracy_pct": 91.11,
+          "precision_a2": 0.8833,
+          "recall_a2": 0.8833,
+          "f1_a2": 0.8833,
+          "precision_a4": 0.8926,
+          "recall_a4": 0.8926,
+          "f1_a4": 0.8926,
+          "reversed_direction_pct": 0.0,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 100.0,
+            "Init": 100.0,
+            "Precedence": 100.0,
+            "Response": 71.43
+          },
+          "avg_llm_calls": 1.0,
+          "avg_est_tokens": 1100.7,
+          "avg_latency_sec": 0.0
+        },
+        "Deontic PIM Compiler (openai/gpt-oss-120b, Zero-FT)": {
+          "samples": 45,
+          "template_errors": 1,
+          "template_accuracy_pct": 97.78,
+          "precision_a2": 0.9278,
+          "recall_a2": 0.9278,
+          "f1_a2": 0.9278,
+          "precision_a4": 0.9444,
+          "recall_a4": 0.9444,
+          "f1_a4": 0.9444,
+          "reversed_direction_pct": 0.0,
+          "empty_predictions": 0,
+          "per_template_accuracy_pct": {
+            "End": 100.0,
+            "Init": 100.0,
+            "Precedence": 96.15,
+            "Response": 100.0
+          },
+          "avg_llm_calls": 1.0,
+          "avg_est_tokens": 1880.7,
+          "avg_latency_sec": 0.0
+        },
+        "Deontic PIM + Counterfactual Probing (openai/gpt-oss-120b, Zero-FT)": {
+          "samples": 45,
+          "template_errors": 2,
+          "template_accuracy_pct": 95.56,
+          "precision_a2": 0.9167,
+          "recall_a2": 0.9167,
+          "f1_a2": 0.9167,
+          "precision_a4": 0.9296,
+          "recall_a4": 0.9296,
+          "f1_a4": 0.9296,
+          "reversed_direction_pct": 0.0,
+          "empty_predictions": 1,
+          "per_template_accuracy_pct": {
+            "End": 100.0,
+            "Init": 100.0,
+            "Precedence": 92.31,
+            "Response": 100.0
+          },
+          "avg_llm_calls": 2.18,
+          "avg_est_tokens": 3167.7,
+          "avg_latency_sec": 0.0
+        }
+      }
+    }
+  }
+}

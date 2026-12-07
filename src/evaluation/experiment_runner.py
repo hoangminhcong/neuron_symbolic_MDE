@@ -753,6 +753,8 @@ def run_ablation_experiment(
     enable_l3_roundtrip: bool = True,
     max_retry: int = 5,
     evaluate_explanations: bool = True,
+    behavioral_mode: str = "strict",
+    include_behavioral_profile_in_prompt: bool = True,
 ) -> dict:
     """
     Run automated ablation evaluation across the 3-way pipeline switches:
@@ -832,6 +834,8 @@ def run_ablation_experiment(
                     max_retry=effective_retries,
                     enable_l1_l2=enable_l1_l2,
                     enable_l3_roundtrip=enable_l3_roundtrip,
+                    behavioral_mode=behavioral_mode,
+                    include_behavioral_profile_in_prompt=include_behavioral_profile_in_prompt,
                 )
                 rounds_used = int(res_real["rounds_needed"])
                 trajectories_by_rule[rule_key] = res_real["trajectory"]

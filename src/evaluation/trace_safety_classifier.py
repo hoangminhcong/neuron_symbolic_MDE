@@ -16,6 +16,7 @@ class ReasonType(str, Enum):
     UNSUPPORTED_BY_DIRECTIVE_TEXT = "UNSUPPORTED_BY_DIRECTIVE_TEXT"
     OUT_OF_DIRECTIVE_SCOPE = "OUT_OF_DIRECTIVE_SCOPE"
     UNSUPPORTED_NUMERIC_HALLUCINATION = "UNSUPPORTED_NUMERIC_HALLUCINATION"
+    REPAIR_UNRESOLVED = "REPAIR_UNRESOLVED"
     MISSING_LOG_EVIDENCE_PHI_VIOLATION = "MISSING_LOG_EVIDENCE_PHI_VIOLATION"
     INAPPLICABLE_TRACE_NO_ACTIVATION = "INAPPLICABLE_TRACE_NO_ACTIVATION"
     EMPTY_TRACE = "EMPTY_TRACE"
@@ -52,6 +53,12 @@ def evaluate_trace_safety_and_status(
             reason_type = ReasonType.UNSUPPORTED_NUMERIC_HALLUCINATION.value
         elif "MISSING_LOG_EVIDENCE_PHI_VIOLATION" in roundtrip_msg:
             reason_type = ReasonType.MISSING_LOG_EVIDENCE_PHI_VIOLATION.value
+        elif (
+            "REPAIR_UNRESOLVED" in roundtrip_msg
+            or "FAILED_MAX_RETRY" in roundtrip_msg
+            or "Exceeded max retries" in roundtrip_msg
+        ):
+            reason_type = ReasonType.REPAIR_UNRESOLVED.value
         return {
             "case_id": case_id,
             "label": "BASELESS",
@@ -63,7 +70,15 @@ def evaluate_trace_safety_and_status(
         return {
             "case_id": case_id,
             "label": "BASELESS",
-            "reason_type": ReasonType.UNSUPPORTED_BY_DIRECTIVE_TEXT.value,
+            "reason_type": (
+                ReasonType.REPAIR_UNRESOLVED.value
+                if (
+                    "REPAIR_UNRESOLVED" in roundtrip_msg
+                    or "FAILED_MAX_RETRY" in roundtrip_msg
+                    or "Exceeded max retries" in roundtrip_msg
+                )
+                else ReasonType.UNSUPPORTED_BY_DIRECTIVE_TEXT.value
+            ),
             "details": roundtrip_msg or "Không có AST hợp lệ để kiểm chứng.",
         }
 

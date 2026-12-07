@@ -1687,7 +1687,7 @@ class TestAuditFixesRegression(unittest.TestCase):
             process_schema=process_schema,
         )
         self.assertEqual(st_vac, "COMPILE_ERROR")
-        self.assertIn("Behavioral Vacuous Reversed Prohibition", str(err_vac))
+        self.assertIn("Behavioral Reverse-Order Dominance Warning", str(err_vac))
 
         # 4. Behavioral Mutual-Exclusion Conflict: Response(O_Accepted, A_Cancelled)
         st_mut, err_mut = compile_deontic_to_declare4py(
@@ -1763,6 +1763,64 @@ class TestAuditFixesRegression(unittest.TestCase):
         )
         self.assertEqual(st_ok1, "COMPILED_OK")
         self.assertEqual(st_ok2, "COMPILED_OK")
+
+    def test_open_vocab_extended_declare_and_generic_counterfactual(self) -> None:
+        """
+        Verify open-vocabulary extended DECLARE support for public benchmarks (Text2Declare 11 templates)
+        without altering BPIC 2017 closed-schema behavior or financial-domain prompts.
+        """
+        from src.mde.deontic_mde_compiler import (
+            build_constrained_deontic_schema,
+            validate_and_compile_deontic_or_ast,
+        )
+        from src.symbolic.counterfactual_prober import generate_counterfactual_trace_mutant
+        from src.symbolic.verbalizer_roundtrip import verbalize_declare_ast
+
+        # 1. Open-vocab compiles all 5 newly added Text2Declare templates with arbitrary CamelCase activities
+        cases = [
+            ("INIT_FIRST", "ReviewOrder", None, "Init", "MISSING_INIT_MUTATION"),
+            ("END_LAST", "SubmitFinalDeliverables", None, "End", "MISSING_END_MUTATION"),
+            ("AT_MOST_ONCE", "PerformRollback", None, "AtMostOne", "REPEATED_AT_MOST_ONE_MUTATION"),
+            ("RESPONDED_EXISTENCE", "RequestTimeOff", "PlanForCoverage", "Responded Existence", "MISSING_COEXISTENT_TARGET_MUTATION"),
+            ("CO_EXISTENCE", "EnrollBootcamp", "CompleteProjects", "Co-Existence", "SYMMETRIC_CO_EXISTENCE_MUTATION"),
+            ("SUCCESSION", "ApproveRequest", "DisburseFunds", "Succession", "BIDIRECTIONAL_SUCCESSION_MUTATION"),
+        ]
+        for rel, act_a, act_b, exp_tpl, exp_op in cases:
+            payload = {
+                "article_id": "T2D",
+                "deontic_modality": "OBLIGATION",
+                "temporal_relation": rel,
+                "anchor_activity": act_a,
+                "consequent_activity": act_b,
+                "unsupported_by_text": False,
+            }
+            ok, compiled = validate_and_compile_deontic_or_ast(
+                payload,
+                process_schema=None,
+                open_vocab=True,
+                extended_templates=True,
+            )
+            self.assertTrue(ok, f"Failed compiling {rel}: {compiled}")
+            self.assertIsInstance(compiled, dict)
+            self.assertEqual(compiled["template_name"], exp_tpl)
+
+            verb = verbalize_declare_ast(compiled, domain="generic")
+            self.assertNotIn("credit case", verb.lower())
+            mutants = generate_counterfactual_trace_mutant(compiled, domain="generic")
+            self.assertEqual(mutants["mutation_operator"], exp_op)
+            for story in mutants.values():
+                self.assertNotIn("loan case", story.lower())
+                self.assertNotIn("the bank", story.lower())
+
+        # 2. Default closed-schema BPIC 2017 schema retains exact 6 core temporal_relations
+        with open(ROOT_DIR / "data" / "processed" / "process_schema.json", "r", encoding="utf-8") as f:
+            bpic_schema = json.load(f)
+        core_cls = build_constrained_deontic_schema(bpic_schema)
+        core_rels = core_cls.model_json_schema()["properties"]["temporal_relation"]["enum"]
+        self.assertEqual(len(core_rels), 6)
+        ext_cls = build_constrained_deontic_schema(None, open_vocab=True, extended_templates=True)
+        ext_rels = ext_cls.model_json_schema()["properties"]["temporal_relation"]["enum"]
+        self.assertEqual(len(ext_rels), 12)
 
 
 if __name__ == "__main__":

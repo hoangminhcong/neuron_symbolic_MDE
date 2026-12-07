@@ -1,0 +1,280 @@
+{
+  "declare_profile_summary": {
+    "total_cases": 31411,
+    "min_support_occ": 100,
+    "min_support_prohibition": 1000,
+    "unary_activities": 26,
+    "ordered_pairs": 650
+  },
+  "exclusion_audit": {
+    "exclude_heldout_150": {
+      "remaining_cases": 31312,
+      "total_trigger_diffs": 0,
+      "diffs_by_template": {}
+    },
+    "exclude_all_300": {
+      "remaining_cases": 31187,
+      "total_trigger_diffs": 0,
+      "diffs_by_template": {}
+    }
+  },
+  "sensitivity_grid": {
+    "0.005": {
+      "50": {
+        "prec_conflict": 260,
+        "resp_conflict": 242,
+        "ch_prec_conflict": 537,
+        "ch_resp_conflict": 540,
+        "not_prec_conflict": 139,
+        "not_resp_conflict": 34,
+        "resp_ex_conflict": 67,
+        "co_ex_conflict": 66,
+        "not_co_ex_conflict": 68,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "100": {
+        "prec_conflict": 260,
+        "resp_conflict": 242,
+        "ch_prec_conflict": 537,
+        "ch_resp_conflict": 540,
+        "not_prec_conflict": 139,
+        "not_resp_conflict": 34,
+        "resp_ex_conflict": 65,
+        "co_ex_conflict": 18,
+        "not_co_ex_conflict": 68,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "500": {
+        "prec_conflict": 255,
+        "resp_conflict": 236,
+        "ch_prec_conflict": 519,
+        "ch_resp_conflict": 521,
+        "not_prec_conflict": 139,
+        "not_resp_conflict": 34,
+        "resp_ex_conflict": 63,
+        "co_ex_conflict": 16,
+        "not_co_ex_conflict": 68,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      }
+    },
+    "0.01": {
+      "50": {
+        "prec_conflict": 270,
+        "resp_conflict": 258,
+        "ch_prec_conflict": 555,
+        "ch_resp_conflict": 552,
+        "not_prec_conflict": 145,
+        "not_resp_conflict": 44,
+        "resp_ex_conflict": 79,
+        "co_ex_conflict": 90,
+        "not_co_ex_conflict": 74,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "100": {
+        "prec_conflict": 270,
+        "resp_conflict": 258,
+        "ch_prec_conflict": 555,
+        "ch_resp_conflict": 552,
+        "not_prec_conflict": 145,
+        "not_resp_conflict": 44,
+        "resp_ex_conflict": 77,
+        "co_ex_conflict": 42,
+        "not_co_ex_conflict": 74,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "500": {
+        "prec_conflict": 263,
+        "resp_conflict": 252,
+        "ch_prec_conflict": 536,
+        "ch_resp_conflict": 531,
+        "not_prec_conflict": 145,
+        "not_resp_conflict": 44,
+        "resp_ex_conflict": 75,
+        "co_ex_conflict": 16,
+        "not_co_ex_conflict": 74,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      }
+    },
+    "0.02": {
+      "50": {
+        "prec_conflict": 277,
+        "resp_conflict": 264,
+        "ch_prec_conflict": 566,
+        "ch_resp_conflict": 566,
+        "not_prec_conflict": 157,
+        "not_resp_conflict": 48,
+        "resp_ex_conflict": 90,
+        "co_ex_conflict": 110,
+        "not_co_ex_conflict": 86,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "100": {
+        "prec_conflict": 277,
+        "resp_conflict": 264,
+        "ch_prec_conflict": 566,
+        "ch_resp_conflict": 566,
+        "not_prec_conflict": 157,
+        "not_resp_conflict": 48,
+        "resp_ex_conflict": 87,
+        "co_ex_conflict": 62,
+        "not_co_ex_conflict": 86,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      },
+      "500": {
+        "prec_conflict": 270,
+        "resp_conflict": 257,
+        "ch_prec_conflict": 546,
+        "ch_resp_conflict": 544,
+        "not_prec_conflict": 157,
+        "not_resp_conflict": 48,
+        "resp_ex_conflict": 85,
+        "co_ex_conflict": 20,
+        "not_co_ex_conflict": 86,
+        "init_conflict": 25,
+        "end_conflict": 22,
+        "amo_conflict": 2
+      }
+    }
+  },
+  "replay_advisory_3_models": {
+    "openai/gpt-oss-120b": {
+      "cache_misses": 225,
+      "cache_miss_samples": [
+        "Directive Clause (Article 14(1)): 1. The consumer shall have a period of 14 calendar days in which to withdraw from the ",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi"
+      ],
+      "newly_flagged_final_asts": [
+        {
+          "rule_id": "R26",
+          "ast": {
+            "article_id": "Article 9(2)",
+            "decomposition": null,
+            "template_name": "Response",
+            "activation_activity": "A_Denied",
+            "target_activity": "O_Create Offer",
+            "activation_attr": null,
+            "activation_op": null,
+            "activation_val": null,
+            "time_min": null,
+            "time_max": null,
+            "time_unit": null
+          },
+          "warning": "[Behavioral Response Conflict]: 'Response(A_Denied, O_Create Offer)' requires 'O_Create Offer' after every 'A_Denied', but empirical Sup_Resp(A_Denied, O_Create Offer)=0.0000 across 3753 occurrences (3752 cases) of 'A_Denied' (<= 1%). Check activity direction or lifecycle feasibility."
+        }
+      ],
+      "all_300": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      },
+      "heldout_150": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "cache_misses": 225,
+      "cache_miss_samples": [
+        "Directive Clause (Article 14(1)): 1. The consumer shall have a period of 14 calendar days in which to withdraw from the ",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi"
+      ],
+      "newly_flagged_final_asts": [],
+      "all_300": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      },
+      "heldout_150": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      }
+    },
+    "openai/gpt-oss-20b": {
+      "cache_misses": 225,
+      "cache_miss_samples": [
+        "Directive Clause (Article 14(1)): 1. The consumer shall have a period of 14 calendar days in which to withdraw from the ",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi",
+        "Validation failed: [AST Schema Violation]: field 'article_id': Field required; field 'template_name': Field required; fi"
+      ],
+      "newly_flagged_final_asts": [
+        {
+          "rule_id": "R26",
+          "ast": {
+            "article_id": "Article 9(2)",
+            "decomposition": null,
+            "template_name": "Response",
+            "activation_activity": "A_Denied",
+            "target_activity": "O_Create Offer",
+            "activation_attr": null,
+            "activation_op": null,
+            "activation_val": null,
+            "time_min": null,
+            "time_max": null,
+            "time_unit": null
+          },
+          "warning": "[Behavioral Response Conflict]: 'Response(A_Denied, O_Create Offer)' requires 'O_Create Offer' after every 'A_Denied', but empirical Sup_Resp(A_Denied, O_Create Offer)=0.0000 across 3753 occurrences (3752 cases) of 'A_Denied' (<= 1%). Check activity direction or lifecycle feasibility."
+        }
+      ],
+      "all_300": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      },
+      "heldout_150": {
+        "Executable_Rate (%)": 0.0,
+        "Raw_Log_Executable_Rate (%)": 0.0,
+        "Strict_Accuracy (%)": 0.0,
+        "Macro_F1": 0.0,
+        "Normative_Eq_Rate (%)": 0.0,
+        "Trap_Detection_Rate (%)": 0.0,
+        "Trace_Safety_Trap_Accuracy (%)": 0.0
+      }
+    }
+  }
+}

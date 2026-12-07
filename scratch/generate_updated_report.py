@@ -299,10 +299,114 @@ def build_report() -> None:
     )
     add_body(
         doc,
-        "Hệ thống được kiểm chứng thực nghiệm trên văn bản pháp lý tín dụng tiêu dùng châu Âu (EU Consumer Credit "
-        "Directive 2008/48/EC) và nhật ký sự kiện ngân hàng thực tế quy mô lớn (BPI Challenge 2017 gồm 31.509 hồ sơ và "
-        "hơn 1,2 triệu sự kiện), đánh giá chéo trên 3 mô hình LLM mã nguồn mở thuộc 3 kích cỡ/kiến trúc khác nhau: "
-        "openai/gpt-oss-120b (mô hình chính, đầy đủ Baseline 1 và giải trình XAI), qwen/qwen3.8-27b và openai/gpt-oss-20b.",
+        "Hệ thống được kiểm chứng thực nghiệm trên hai tầng đánh giá bổ trợ nhau: (1) Kiểm chứng đầu-cuối (End-to-End "
+        "Compliance Auditing) trên văn bản pháp lý tín dụng tiêu dùng châu Âu (EU Consumer Credit Directive 2008/48/EC) "
+        "và nhật ký sự kiện ngân hàng thực tế quy mô lớn (BPI Challenge 2017 gồm 31.509 hồ sơ và hơn 1,2 triệu sự kiện), "
+        "đánh giá chéo trên 3 mô hình LLM mã nguồn mở thuộc 3 kích cỡ/kiến trúc khác nhau (openai/gpt-oss-120b, "
+        "qwen/qwen3.8-27b, openai/gpt-oss-20b); và (2) Kiểm chứng tổng quát hóa ngoài miền (External Generalization) trên "
+        "bộ benchmark công khai vừa công bố Text2Declare (Park, Kofferath & Cho — Decision Support Systems, 2026: 170 "
+        "câu kiểm thử tiếng Anh đa miền phủ 11 mẫu DECLARE) cùng 2 tập kiểm chứng ngoại vi V1 (80 câu) và V2 (45 câu "
+        "gốc của van der Aa et al., CAiSE 2019) bằng chính hàm đánh giá nguyên bản của tác giả.",
+    )
+
+    # =========================================================================
+    # RELATED WORK & ARCHITECTURAL POSITIONING MATRIX
+    # =========================================================================
+    add_heading_1(doc, "TỔNG QUAN CÁC NGHIÊN CỨU LIÊN QUAN & ĐỊNH VỊ KIẾN TRÚC (RELATED WORK)")
+    add_body(
+        doc,
+        "Các nghiên cứu mới nhất (2023–2026) giao thoa giữa Mô hình ngôn ngữ lớn (LLM), Khai phá quy trình khai báo "
+        "(Declarative Process Mining) và Kiểm tra tuân thủ quy trình kinh doanh (Business Process Compliance – BPC) "
+        "chia thành hai nhánh chính:",
+    )
+
+    add_heading_2(doc, "Nhánh A — Dịch Ngôn ngữ Tự nhiên sang Ràng buộc Khai báo (DECLARE / LTLf)")
+    add_bullet(
+        doc,
+        "Fionda, Ielo & Ricca (IJCAI 2025 — 'Are Large Language Models Fluent in Declarative Process Mining?'): ",
+        "Đề xuất phương pháp đánh giá dịch hai chiều (NL ↔ DECLARE/LTLf) cùng 4 nhóm độ đo (Constraint-based Similarity, "
+        "Soundness & Completeness, Semantic Equivalence, Trace-based Similarity). Hạn chế: đánh giá chủ yếu trên bộ dữ "
+        "liệu tổng hợp biến thiên theo (n, m), chưa áp dụng trên Event Log thực tế, chưa xử lý bẫy luật (rule traps) hay giải trình XAI.",
+    )
+    add_bullet(
+        doc,
+        "Ma, Wen, Yang et al. (ASE 2025 — Req2LTL): ",
+        "Áp dụng phân rã ngữ nghĩa phân cấp qua biểu diễn trung gian OnionL kết hợp bộ tổng hợp tất định sang LTL "
+        "(đạt 88.4% Semantic Accuracy và 100% Syntactic Correctness). Hạn chế: thiết kế cho đặc tả phần mềm phản ứng, "
+        "không khai phá Behavioral Profile từ Event Log và chưa xử lý các tình huống luật vô căn cứ dạng BASELESS.",
+    )
+    add_bullet(
+        doc,
+        "Park, Kofferath & Cho (Decision Support Systems, 2026 — Text2Declare): ",
+        "Tinh chỉnh có giám sát bằng LoRA trên các decoder-only LLM (Gemma-7b, Llama-3-8b, Mistral-7b...) trên bộ 969 "
+        "cặp câu–ràng buộc phủ 11 mẫu DECLARE (đối sánh ngoại vi với van der Aa et al., CAiSE 2019 trên V1/V2). Hạn chế: "
+        "đòi hỏi GPU huấn luyện (≥16GB) và dữ liệu gán nhãn theo miền, chưa tích hợp kiểm tra tuân thủ trực tiếp trên "
+        "Event Log hay văn bản pháp lý dài nhiều điều khoản ngoại lệ.",
+    )
+
+    add_heading_2(doc, "Nhánh B — Kiểm tra Tuân thủ & Kiến trúc Neuro-Symbolic trên Event Log")
+    add_bullet(
+        doc,
+        "Mustroph, Barrientos, Winter & Rinderle-Ma (BPM 2023): ",
+        "Sử dụng GPT-4 tiền xử lý yêu cầu tuân thủ tài nguyên/vai trò từ văn bản tự nhiên và ánh xạ lên các mẫu kiểm tra "
+        "tài nguyên (Resource Compliance Patterns) trên Event Log. Hạn chế: tập trung khía cạnh tài nguyên, chưa mô hình "
+        "hóa thái độ chuẩn tắc bằng Deontic PIM (Platform-Independent Model), chưa có thẩm định phản thực tế "
+        "(Counterfactual Probing) hay phán quyết 3 trạng thái an toàn Φ.",
+    )
+    add_bullet(
+        doc,
+        "Gianola & Zerva (OVERLAY 2025 — CEUR Vol-4142, Position Paper): ",
+        "Đề xuất lộ trình lai kết hợp LLM + RAG + Suy luận ký hiệu (DECLARE/SMT) gồm 4 giai đoạn cho văn bản pháp lý "
+        "hành chính công, đồng thời đặt ra câu hỏi mở RQ3 về việc sử dụng mô hình quy trình / Event Log làm cơ chế phản "
+        "hồi căn chỉnh đầu ra LLM. Hạn chế: mới dừng ở bài báo định hướng lý thuyết (Position Paper), chưa có cài đặt "
+        "hoàn chỉnh hay kiểm chứng thực nghiệm định lượng trên Event Log thực.",
+    )
+    add_bullet(
+        doc,
+        "Loebbecke, Barrientos, Winter, Mangler & Rinderle-Ma (CEUR Vol-4279, 2026 — PC-VERA): ",
+        "Xây dựng chuỗi công cụ BPC khép kín tích hợp vào hệ thực thi CPEE gồm: trích xuất AST bằng LLM → kiểm chứng tất "
+        "định qua duyệt cây đan xen (AST ↔ Process Structure Tree) kèm so khớp nhãn mờ và xuất log XES → mô-đun LLM đề "
+        "xuất sửa mô hình quy trình (Compliance Repair). Hạn chế: tập trung sửa mô hình quy trình khi vi phạm (chưa có "
+        "Counterfactual Probing sửa ngược lỗi tổng hợp công thức luật của LLM), chưa tách lớp trung gian Deontic PIM "
+        "(nghĩa vụ vs quyền cho phép) hay cơ chế 3 trạng thái Φ chặn bẫy BASELESS, và mới ở mức Posters & Demos chưa có "
+        "đánh giá benchmark quy mô lớn trên luật thực.",
+    )
+
+    add_heading_2(doc, "Bảng Ma trận So sánh Kiến trúc & Định vị Hệ thống Đề xuất")
+    add_styled_table(
+        doc,
+        headers=[
+            "Công trình (Năm)",
+            "Luật thực",
+            "IR / Deontic PIM",
+            "Zero-FT (0h GPU)",
+            "Behavioral Profile",
+            "Counterf. & Sửa luật",
+            "Chạy trên Event Log",
+            "3 Trạng thái Φ / Bẫy",
+            "XAI khóa trích dẫn",
+        ],
+        rows=[
+            ["Fionda et al. (IJCAI 2025)", "✗", "✗ (LTLf)", "✓", "✗", "✗", "✗", "✗", "✗"],
+            ["Req2LTL (ASE 2025)", "✗", "◐ (OnionL)", "✓", "✗", "✗", "✗", "✗", "✗"],
+            ["Text2Declare (DSS 2026)*", "✗", "✗", "✗ (LoRA)", "✗", "✗", "✗", "✗", "✗"],
+            ["Mustroph et al. (BPM 2023)", "◐", "◐ (RC Pat.)", "✓", "◐ (Res.)", "✗", "✓", "✗", "✗"],
+            ["Gianola & Zerva (OVERLAY 2025)", "✓ (Pos.)", "◐ (Đề xuất)", "✓ (Pos.)", "◐ (RQ3 mở)", "✗", "✗ (Pos.)", "✗", "◐ (Đề xuất)"],
+            ["PC-VERA (CEUR Vol-4279, 2026)", "◐", "◐ (AST/PST)", "✓", "◐ (PST)", "◐ (Sửa QT)", "✓ (XES)", "✗", "◐ (Log XES)"],
+            ["Hệ thống Đề xuất (Nhóm)", "✓ (EU Dir.)", "✓ (Deontic PIM)", "✓ (0h GPU)", "✓ (BPIC17)", "✓ (CEGIS+CF)", "✓ (Declare4Py)", "✓ (3-Val Φ)", "✓ (Guard)"],
+        ],
+        col_widths_cm=[3.6, 1.4, 1.9, 1.6, 1.7, 1.8, 1.7, 1.7, 1.6],
+        bold_last_row=True,
+    )
+    add_callout(
+        doc,
+        "Định vị Đóng góp Nghiên cứu (Research Positioning):",
+        "Hệ thống đề xuất lấp đầy đồng thời 3 khoảng trống lớn của tài liệu 2025–2026: (1) Hiện thực hóa và kiểm chứng "
+        "thực nghiệm trực tiếp câu hỏi mở RQ3 của Gianola & Zerva (OVERLAY 2025) bằng Ma trận Hành vi (Behavioral Profile) "
+        "của BPIC 2017 phản hồi ngược về trình biên dịch Deontic MDE; (2) Bổ trợ chiều ngược lại cho PC-VERA (2026) bằng "
+        "Counterfactual Probing sửa lỗi chính công thức luật LLM tổng hợp sai kèm chốt an toàn 3 trạng thái Φ chống bẫy "
+        "BASELESS; và (3) Kiểm chứng định lượng công bằng trực tiếp với Text2Declare (DSS 2026) và van der Aa et al. "
+        "(CAiSE 2019) ở Mục 5 (dấu * trong bảng).",
     )
 
     # =========================================================================
@@ -765,9 +869,32 @@ def build_report() -> None:
     add_bullet(
         doc,
         "Khả năng tổng quát hóa DEV vs HELDOUT_TEST (150 mẫu/tập): ",
-        "Tập DEV đạt Accuracy = 92.67%, Macro-F1 = 0.9258 (Trap = 100.0%); tập kiểm thử ẩn HELDOUT_TEST đạt Accuracy = "
-        "84.0%, Macro-F1 = 0.8391 (Trap = 74.0%). Chi tiết bẫy: bắt 5/6 bẫy luật/lược đồ (82.89%: R23, R24, R25, R27, R28) "
-        "và 2/2 bẫy log Φ (100.0%: R29, R30).",
+        "Tập DEV đạt Accuracy = 92.67%, Macro-F1 = 0.9258 (Trap = 100.0%); tập kiểm thử ẩn HELDOUT_TEST (15 quy tắc và "
+        "150 hồ sơ hoàn toàn chưa từng thấy) đạt Accuracy = 84.0%, Macro-F1 = 0.8391 (Normative Acc = 89.0%, Normative "
+        "Macro-F1 = 0.9270, RQ1 HELDOUT Eq = 81.82%). Chi tiết bẫy: bắt 5/6 bẫy luật/lược đồ (82.89%: R23, R24, R25, "
+        "R27, R28) và 2/2 bẫy log Φ (100.0%: R29, R30).",
+    )
+    add_heading_2(doc, "2B. Bảng 2B (Tập Kiểm thử Ẩn Chính — HELDOUT_TEST, 150 mẫu & 15 quy tắc chưa từng thấy)")
+    add_styled_table(
+        doc,
+        headers=[
+            "Mô hình / Cấu hình trên HELDOUT_TEST (150 mẫu ẩn)",
+            "Thực thi (%) ↑",
+            "Norm Eq (%) ↑",
+            "Trap (%) ↑",
+            "Accuracy (%) ↑",
+            "Macro-F1 ↑",
+        ],
+        rows=[
+            ["openai/gpt-oss-120b — Baseline 2 (One-Shot LLM-to-DECLARE)", "89.33%", "64.0%", "100.0%", "64.67%", "0.6453"],
+            ["openai/gpt-oss-120b — (- Behavioral Deontic Compiler)", "89.33%", "46.0%", "100.0%", "72.67%", "0.7133"],
+            ["openai/gpt-oss-120b — (- Self-Correction Loop)", "100.0%", "72.0%", "74.0%", "77.33%", "0.7757"],
+            ["openai/gpt-oss-120b — Full Neuro-Symbolic Pipeline (Đề xuất)", "100.0%", "82.0%", "74.0%", "84.00%", "0.8391"],
+            ["qwen/qwen3.8-27b — Baseline 2 → Full Pipeline", "100.0%", "72.0% → 74.0%", "24.0% → 76.0%", "62.00% → 84.67%", "0.4960 → 0.8457"],
+            ["openai/gpt-oss-20b — Baseline 2 → Full Pipeline", "100.0%", "62.0% → 80.0%", "50.0% → 24.0%", "60.67% → 70.00%", "0.5777 → 0.6509"],
+        ],
+        col_widths_cm=[6.8, 1.8, 2.2, 2.0, 2.2, 2.0],
+        bold_rows={3},
     )
 
     # --- TABLE 3: RQ3 ---
@@ -835,7 +962,119 @@ def build_report() -> None:
         "+0.2064 F1 trên 120B) cũng như vượt cấu hình tắt Behavioral Deontic Compiler.",
     )
 
-    add_heading_2(doc, "5. Minh họa Case Study Thực tế từ Nhật ký Tự sửa (Trajectories)")
+    # --- SECTION 5: EXTERNAL PUBLIC BENCHMARK (TEXT2DECLARE DSS 2026) ---
+    add_heading_2(
+        doc,
+        "5. Kiểm chứng Tổng quát hóa trên Bộ Benchmark Công khai: Text2Declare (DSS 2026 — 170 câu, 11 mẫu DECLARE)",
+    )
+    add_body(
+        doc,
+        "Để kiểm chứng độ tổng quát hóa ngoài miền tài chính mà không cần tái huấn luyện GPU, lõi Deontic PIM Compiler "
+        "và Generic Counterfactual Probing được mở rộng sang chế độ từ vựng mở (open_vocab=True, extended_templates=True) "
+        "và chạy trực tiếp trên toàn bộ 170 câu kiểm thử công khai của Text2Declare (Park, Kofferath & Cho — Decision "
+        "Support Systems, 2026; nguồn gyunamister/text2declare/test_data.csv). Toàn bộ 11 ví dụ in-context (1 ví dụ/mẫu) "
+        "được rút sạch từ training_data.csv (0 trùng lặp với tập test), chấm điểm bằng hàm nguyên bản "
+        "constraint_evaluator.py của tác giả (α = 2 & α = 4; câu trống bị phạt 0 điểm). Trần kiến trúc (Oracle Ceiling) "
+        "của trình biên dịch Deontic PIM đạt 170/170 biên dịch hợp lệ (100.0% đúng mẫu, F1 α=2 = 0.9985).",
+    )
+    add_styled_table(
+        doc,
+        headers=[
+            "Phương pháp / Hệ thống",
+            "Fine-tune GPU?",
+            "Đúng Mẫu ↑",
+            "F1 (α=2) ↑",
+            "F1 (α=4) ↑",
+            "Đảo chiều ↓",
+            "Avg Calls",
+            "Est. Tokens",
+        ],
+        rows=[
+            ["Few-Shot (Gemma-7b, DSS 2026 gốc)", "Không", "45.88%", "0.2676", "0.3337", "4.76%", "—", "—"],
+            ["Few-Shot CoT (Gemma-7b-it, DSS 2026 gốc)", "Không", "56.47%", "0.5980", "0.5878", "7.14%", "—", "—"],
+            ["Fine-tuned LLM (Gemma-7b, Supervised — DSS 2026)", "Có (≥16GB)", "99.41%", "0.9113", "0.9398", "0.79%", "—", "—"],
+            ["Direct AST One-Shot (openai/gpt-oss-120b)", "Không (0h)", "85.88%", "0.7951", "0.8180", "1.59%", "1.00", "1051.3"],
+            ["Deontic PIM Compiler (gpt-oss-120b, Zero-FT)", "Không (0h)", "85.88%", "0.7882", "0.8133", "0.00%", "1.00", "1890.9"],
+            ["Deontic PIM + Counterfactual Probing (Zero-FT)", "Không (0h)", "85.29%", "0.7799", "0.8057", "0.00%", "2.16", "3178.1"],
+        ],
+        col_widths_cm=[5.6, 1.8, 1.6, 1.5, 1.5, 1.6, 1.5, 1.9],
+        bold_rows={4},
+    )
+    add_bullet(
+        doc,
+        "Vượt trội chế độ không huấn luyện (Zero-FT) & Triệt tiêu tuyệt đối lỗi đảo chiều (0.00%): ",
+        "Không cần 1 giây huấn luyện GPU nào, Deontic PIM Compiler đạt 85.88% đúng mẫu (F1 α=2 = 0.7882, F1 α=4 = 0.8133), "
+        "vượt +29.41% độ đúng mẫu (+0.1902 F1 α=2) so với Few-Shot CoT của DSS 2026. Quan trọng hơn, trên cùng mô hình "
+        "openai/gpt-oss-120b, Deontic PIM xóa sạch lỗi đảo chiều nhân quả từ 1.59% (Direct AST) xuống tuyệt đối 0.00% "
+        "(thấp hơn cả Gemma-7b Fine-tuned 0.79%), đưa Precedence đạt 100.0% (20/20) và Response đạt 96.43% → 100.0% "
+        "(28/28 khi bật Counterfactual Probing, so với 85.71% của Direct AST).",
+    )
+    add_bullet(
+        doc,
+        "Phân tích lỗi theo từng mẫu & Ranh giới chi phí–lợi ích (Regime Boundary): ",
+        "Trên 10/11 mẫu không mơ hồ (152 câu, trừ RespondedExistence), Deontic PIM đạt 94.74% (144/152) hoàn toàn "
+        "Zero-FT (vượt 92.11% của Direct AST cùng mô hình). Có tới 16/24 lỗi (66.7%) dồn vào duy nhất mẫu "
+        "RespondedExistence (11.11%, 2/18) do phong cách câu sinh tự động đặc thù của bộ Text2Declare (như 'should "
+        "coincide with', 'When X, should also Y') dễ trùng nghĩa với CoExistence/Response nếu không fine-tune ghi nhớ quy "
+        "ước gán nhãn. Về hiệu năng, kết quả phác họa rõ ranh giới ứng dụng: trên bài toán dịch câu đơn không bẫy "
+        "(Text2Declare), Deontic PIM đơn lượt (1.0 call) là điểm tối ưu Pareto; còn trên bài toán kiểm toán tuân thủ "
+        "luật–nhật ký đa điều khoản có bẫy ngoại lệ và ngưỡng số (BPIC 2017), Counterfactual Probing + Tự sửa mang lại "
+        "bước nhảy quyết định (+0.0634 HELDOUT Macro-F1 từ 0.7757 lên 0.8391).",
+    )
+
+    add_heading_2(
+        doc,
+        "5B. Đối sánh 3 Thế hệ Nghiên cứu trên 2 Tập Kiểm chứng Ngoại vi V1 (80 câu) & V2 (45 câu gốc van der Aa et al., CAiSE 2019)",
+    )
+    add_body(
+        doc,
+        "Mở rộng kiểm chứng sang 2 tập kiểm thử ngoại vi chính thức trình bày trong phần External Validation của "
+        "Park et al. (DSS 2026) gồm V1 (80 câu đa miền) và V2 (45 câu gốc của van der Aa et al., CAiSE 2019, giàu sắc "
+        "thái quyền cho phép 'may'/'can'). Nhằm đảm bảo công bằng tuyệt đối với Fine-tuned Gemma-7b (huấn luyện trên "
+        "849 câu đủ 11 mẫu), hệ thống vẫn chạy trên toàn bộ lược đồ mở 11 mẫu DECLARE (không thu hẹp về 4 mẫu; 11 ví dụ "
+        "sạch từ training_data.csv, 0 trùng lặp V1 ∪ V2; Oracle Ceiling = 80/80 trên V1 và 45/45 trên V2):",
+    )
+    add_styled_table(
+        doc,
+        headers=[
+            "Tập",
+            "Phương pháp / Công trình",
+            "Fine-tune GPU?",
+            "Đúng Mẫu ↑",
+            "F1 (α=2) ↑",
+            "F1 (α=4) ↑",
+            "Đảo chiều ↓",
+            "Avg Calls",
+        ],
+        rows=[
+            ["V1 (80)", "van der Aa et al. (CAiSE 2019 — Rule-based NLP)", "Không", "53.80%", "—", "—", "—", "—"],
+            ["V1 (80)", "Park et al. (DSS 2026 — Fine-tuned Gemma-7b)", "Có (≥16GB)", "98.75%", "0.9000", "0.9300", "0.00%", "—"],
+            ["V1 (80)", "Direct AST One-Shot (openai/gpt-oss-120b)", "Không (0h)", "90.00%", "0.7771", "0.8192", "4.62%", "1.00"],
+            ["V1 (80)", "Deontic PIM Compiler (gpt-oss-120b, Zero-FT)", "Không (0h)", "92.50%", "0.7990", "0.8413", "0.00%", "1.00"],
+            ["V1 (80)", "Deontic PIM + Counterfactual Probing (Zero-FT)", "Không (0h)", "92.50%", "0.7990", "0.8413", "0.00%", "2.01"],
+            ["V2 (45)", "van der Aa et al. (CAiSE 2019 — Rule-based NLP)", "Không", "82.20%", "—", "—", "—", "—"],
+            ["V2 (45)", "Park et al. (DSS 2026 — Fine-tuned Gemma-7b)", "Có (≥16GB)", "95.56%", "0.9222", "0.9333", "2.50%", "—"],
+            ["V2 (45)", "Direct AST One-Shot (openai/gpt-oss-120b)", "Không (0h)", "75.56%", "0.8167", "0.7963", "7.50%", "1.00"],
+            ["V2 (45)", "Direct AST + Permission Hint (gpt-oss-120b, Control)", "Không (0h)", "91.11%", "0.8833", "0.8926", "0.00%", "1.00"],
+            ["V2 (45)", "Deontic PIM Compiler (gpt-oss-120b, Zero-FT)", "Không (0h)", "97.78%", "0.9278", "0.9444", "0.00%", "1.00"],
+            ["V2 (45)", "Deontic PIM + Counterfactual Probing (Zero-FT)", "Không (0h)", "95.56%", "0.9167", "0.9296", "0.00%", "2.18"],
+        ],
+        col_widths_cm=[1.5, 5.8, 1.8, 1.7, 1.5, 1.5, 1.6, 1.6],
+        bold_rows={3, 9},
+    )
+    add_callout(
+        doc,
+        "Kiểm chứng Tách Biến Nhiễu trên Tập Chuẩn Gốc V2 (van der Aa et al., CAiSE 2019):",
+        "Trên cùng mô hình openai/gpt-oss-120b, việc bơm thẳng quy tắc cho phép vào prompt (Direct AST + Permission Hint) "
+        "nâng độ đúng mẫu từ 75.56% lên 91.11% (F1 α=2: 0.8167 → 0.8833, đảo chiều: 7.50% → 0.00%), nhưng vẫn nhầm 4/14 "
+        "câu Response sang RespondedExistence (Response Acc = 71.43%). Lớp biên dịch 2 bước Deontic PIM Compiler tiếp tục "
+        "tạo ra bước nhảy kiến trúc thuần túy +6.67% đúng mẫu (91.11% → 97.78%, 44/45) và +0.0445 F1 (0.8833 → 0.9278, "
+        "F1 α=4 = 0.9444), đẩy Response lên 100.0% (14/14) và vượt cả mức tham chiếu Fine-tuned Gemma-7b của Park et al. "
+        "(DSS 2026: 95.56%, F1 α=2 = 0.9222, đảo chiều 2.50%) mà không cần huấn luyện GPU (0h). Tính gộp cả 4 bộ chuẩn "
+        "(BPIC 2017, Text2Declare 170, V1 80, V2 45), Deontic PIM duy trì bất biến tuyệt đối 0.00% lỗi đảo chiều nhân quả.",
+    )
+
+    add_heading_2(doc, "6. Minh họa Case Study Thực tế từ Nhật ký Tự sửa (Trajectories)")
     add_body(
         doc,
         "Bảng dưới đây trích trực tiếp từ các tệp nhật ký thực nghiệm (results/real_llm_trajectories.json và "
@@ -882,26 +1121,35 @@ def build_report() -> None:
     add_bullet(
         doc,
         "Kiểm chứng Tự động & Tái lập: ",
-        "Toàn bộ 57/57 unit tests trong thư mục tests/ (bao gồm bộ hồi quy test_audit_fixes_regression.py và kiểm thử "
-        "5 chốt hành vi mới test_behavioral_deontic_compiler_guards_and_permission_modality) đều pass 100%. Toàn bộ kết "
-        "quả đều có thể tái lập tức thì từ Disk Cache (real_llm_cache.json, vanilla_rag_real_cache.json) bằng cờ --cache-only.",
+        "Toàn bộ 58/58 unit tests trong thư mục tests/ (bao gồm bộ hồi quy test_audit_fixes_regression.py, kiểm thử "
+        "5 chốt hành vi test_behavioral_deontic_compiler_guards_and_permission_modality và kiểm thử mở rộng từ vựng mở "
+        "Text2Declare test_open_vocab_extended_declare_and_generic_counterfactual) đều pass 100%. Toàn bộ kết quả đều "
+        "tái lập tức thì từ Disk Cache (real_llm_cache.json, vanilla_rag_real_cache.json và text2declare_llm_cache.json) "
+        "bằng cờ --cache-only.",
     )
     add_bullet(
         doc,
         "Đảm bảo Không lộ Đáp án (Zero Leakage Audit): ",
         "0/30 mô tả quy tắc chứa tên hoạt động BPIC 2017 hoặc nhãn bẫy; 0/26 mô tả hoạt động trong process_schema.json "
-        "chứa từ khóa pháp lý; 0 ánh xạ quy tắc viết cứng trong mã nguồn thực thi; tỷ lệ bắt bẫy luật phân hóa tự nhiên "
-        "theo năng lực mô hình (15.79% ở 20B → 67.11% ở 27B → 82.89% ở 120B).",
+        "chứa từ khóa pháp lý; 0 ánh xạ quy tắc viết cứng trong mã nguồn thực thi; 0/11 ví dụ few-shot trên Text2Declare "
+        "trùng lặp với tập 170 câu test; tỷ lệ bắt bẫy luật phân hóa tự nhiên theo năng lực mô hình (15.79% ở 20B → "
+        "67.11% ở 27B → 82.89% ở 120B).",
     )
     add_bullet(
         doc,
         "Giới hạn & Đe dọa Tính hợp lệ (Threats to Validity): ",
-        "(i) Ba mô tả quy tắc (R13, R19, R24) có ghi tên trường dữ liệu nghiệp vụ trong ngoặc đơn và ví dụ trung lập "
-        "Article Example-2 sử dụng tên thuộc tính OfferedAmount; (ii) Baseline 1 (Vanilla RAG) nhận văn bản luật, yêu cầu "
-        "chính sách và vết sự kiện thô mà không có từ điển mô tả hoạt động (đúng bản chất Vanilla RAG không qua pha khai "
-        "phá siêu mô hình); (iii) Nghiên cứu hiện tập trung vào miền tín dụng tiêu dùng (EU Directive 2008/48/EC & BPIC "
-        "2017) — việc mở rộng sang quy trình y tế/hành chính công và giải quyết sâu hơn lỗi Sai Hoạt động (Wrong Activity "
-        "13.64%–22.73%) bằng mô hình hóa pha vòng đời hai bước là hướng phát triển tiếp theo.",
+        "(i) Ba mô tả quy tắc BPIC 2017 (R13, R19, R24) có ghi tên trường dữ liệu nghiệp vụ trong ngoặc đơn và ví dụ "
+        "trung lập Article Example-2 sử dụng tên thuộc tính OfferedAmount; (ii) Baseline 1 (Vanilla RAG) nhận văn bản "
+        "luật, yêu cầu chính sách và vết sự kiện thô mà không có từ điển mô tả hoạt động (đúng bản chất Vanilla RAG "
+        "không qua pha khai phá siêu mô hình); (iii) Trên Text2Declare (170 câu) và V1/V2 (125 câu), đối chiếu với "
+        "Gemma-7b của Park et al. (DSS 2026) là so sánh khác mô hình nền (120B MoE Zero-FT 0h GPU vs 7B Fine-tuned có "
+        "giám sát trên 679–849 mẫu), trong khi so sánh ngang hàng cùng mô hình nền được kiểm soát chặt trong nhóm "
+        "openai/gpt-oss-120b (bao gồm nhánh đối chứng Direct AST + Permission Hint trên V2; toàn bộ các nhánh 120B dùng "
+        "chung 11 ví dụ few-shot lấy từ training_data.csv chính thức, 0 trùng lặp tập test); (iv) Chênh lệch 85.88% "
+        "(Zero-FT) so với 99.41% (Fine-tuned Gemma-7b) trên Text2Declare 170 câu chủ yếu đến từ quy ước diễn đạt tổng "
+        "hợp của mẫu RespondedExistence (16/24 lỗi); việc mở rộng kiểm chứng đầu-cuối (luật–nhật ký có dữ liệu thật) "
+        "sang lĩnh vực y tế/hành chính công và giảm lỗi Sai Hoạt động (Wrong Activity 13.64%–22.73% trên BPIC 2017) là "
+        "hướng phát triển tiếp theo.",
     )
 
     doc.save(str(OUT_PATH))

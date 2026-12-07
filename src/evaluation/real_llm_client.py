@@ -411,6 +411,8 @@ def run_single_rule_with_real_llm(
     max_retry: int = 5,
     enable_l1_l2: bool = True,
     enable_l3_roundtrip: bool = True,
+    behavioral_mode: str = "strict",
+    include_behavioral_profile_in_prompt: bool = True,
 ) -> Dict[str, Any]:
     """
     Thực thi vòng lặp tổng hợp và kiểm chứng với RealLLMClient:
@@ -444,8 +446,11 @@ def run_single_rule_with_real_llm(
     if enable_l1_l2:
         DeonticSchemaCls = build_constrained_deontic_schema(process_schema)
         deontic_json_schema = DeonticSchemaCls.model_json_schema()
-        behavioral_profile_str = format_behavioral_profile_for_prompt(process_schema, top_k=110)
-        bp_block = f"{behavioral_profile_str}\n" if behavioral_profile_str else ""
+        if include_behavioral_profile_in_prompt and behavioral_mode != "off":
+            behavioral_profile_str = format_behavioral_profile_for_prompt(process_schema, top_k=110)
+            bp_block = f"{behavioral_profile_str}\n" if behavioral_profile_str else ""
+        else:
+            bp_block = ""
         allowed_case_attrs = list(process_schema["case_attributes"].keys())
         allowed_event_attrs = list(process_schema["event_attributes"].keys()) + [UNMAPPED_ATTR_TOKEN]
         attr_meta_lines: List[str] = []
@@ -674,6 +679,7 @@ def run_single_rule_with_real_llm(
 
     trajectory: List[Dict[str, Any]] = []
     ast_field_keys = set(DeclareConstraintAST.model_fields.keys())
+    warned_behavioral_signatures: set = set()
 
     for attempt in range(1, max_retry + 1):
         raw_output = llm.chat_json(messages, temperature=0.0, json_schema=deontic_json_schema)
@@ -684,7 +690,11 @@ def run_single_rule_with_real_llm(
         # Giai đoạn 1: Kiểm tra và biên dịch Deontic MDE + Grammar-Constrained Schema + Behavioral Profile
         if enable_l1_l2:
             ok_l12, res_or_err = validate_and_compile_deontic_or_ast(
-                raw_output, process_schema, retrieved_chunk
+                raw_output,
+                process_schema,
+                retrieved_chunk,
+                behavioral_mode=behavioral_mode,
+                warned_behavioral_signatures=warned_behavioral_signatures,
             )
             if not ok_l12:
                 trajectory.append(
@@ -810,12 +820,15 @@ def run_single_rule_with_real_llm(
                     }
                 )
                 if is_compiler_terminal or attempt == max_retry:
+                    final_rt_msg = rt_msg
+                    if (not is_compiler_terminal) and attempt == max_retry and "BASELESS" not in rt_msg:
+                        final_rt_msg = f"[FAILED_MAX_RETRY -> REPAIR_UNRESOLVED]: {rt_msg}"
                     return {
                         "final_ast": ast_dict,
                         "rounds_needed": attempt - 1,
                         "trajectory": trajectory,
                         "roundtrip_ok": False,
-                        "roundtrip_msg": rt_msg,
+                        "roundtrip_msg": final_rt_msg,
                     }
 
                 messages.append({"role": "assistant", "content": raw_output_str})
@@ -872,5 +885,5 @@ def run_single_rule_with_real_llm(
         "rounds_needed": max_retry,
         "trajectory": trajectory,
         "roundtrip_ok": False,
-        "roundtrip_msg": "Exceeded max retries.",
+        "roundtrip_msg": "[FAILED_MAX_RETRY -> REPAIR_UNRESOLVED]: Exceeded max retries without verified convergence.",
     }

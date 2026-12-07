@@ -606,65 +606,81 @@ def verify_generic_numeric_entities(
 
 
 
-    # 2. Kiểm tra activation_val nếu AI đặt ngưỡng số học (khác 0 — vì 0 thường dùng để kiểm tra tồn tại > 0)
-
+    # 2. Kiểm tra activation_val nếu AI đặt ngưỡng số học (khác 0 — giá trị 0 được miễn trừ như quy ước
+    # lược đồ ghi nhận giá trị dương của log BPIC 2017, ví dụ CreditScore > 0 hay OfferedAmount > 0, không phải ngưỡng luật định).
+    # Đồng thời đối chiếu tính tương thích loại đại lượng / đơn vị theo tên thuộc tính (tiền tệ vs tỷ lệ % vs kỳ hạn)
+    # để tránh ghép nhầm đơn vị (ví dụ lấy '14 days' điền vào OfferedAmount >= 14 hoặc '200 EUR' vào NumberOfTerms >= 200).
     act_val = ast_dict.get("activation_val")
+    act_attr_lower = str(ast_dict.get("activation_attr") or "").lower()
 
     if isinstance(act_val, (int, float)) and not isinstance(act_val, bool) and float(act_val) != 0.0:
-
         val_act_float = float(act_val)
-
         is_from_policy = val_act_float in policy_numbers
-
         conflict_prefix = (
-
             "[Numeric Entity Guard -> POLICY_STATUTE_NUMERIC_CONFLICT]: "
-
             if is_from_policy
-
             else ""
-
         )
 
         if not entities:
-
             return (
-
                 False,
-
                 "BASELESS" if is_from_policy else "THRESHOLD_MISMATCH",
-
                 (
-
                     f"{conflict_prefix}[Diagnostic Mismatch]: The selected activation_val={act_val} does not appear in the legal clause "
-
                     f"of this article ({formatted_entities}). The statutory text does not prescribe this numeric threshold."
-
                 ),
-
             )
 
         if val_act_float not in allowed_numbers:
-
             return (
-
                 False,
-
                 "BASELESS" if is_from_policy else "THRESHOLD_MISMATCH",
-
                 (
-
                     f"{conflict_prefix}[Diagnostic Mismatch]: The selected activation_val={act_val} does not appear in the legal clause "
-
                     f"of this article. Allowed entities mentioned in the text: {formatted_entities}. "
-
                     f"Please review the text and adjust accordingly."
-
                 ),
-
             )
 
-
+        # Kiểm tra tính tương thích loại đại lượng / đơn vị cho activation_val
+        matched_units = {str(u).lower() for v, u in entities if v == val_act_float}
+        if any(k in act_attr_lower for k in ("amount", "cost", "principal", "balance", "price")):
+            compatible_units = {"eur", "euro", "euros", "usd", "currency", ""}
+            if matched_units and not (matched_units & compatible_units):
+                return (
+                    False,
+                    "THRESHOLD_MISMATCH",
+                    (
+                        f"[Diagnostic Mismatch]: The selected monetary attribute '{ast_dict.get('activation_attr')}' "
+                        f"with activation_val={act_val} is incompatible with the statutory unit(s) {sorted(matched_units)} "
+                        f"(expected monetary unit). Allowed entities: {formatted_entities}."
+                    ),
+                )
+        elif any(k in act_attr_lower for k in ("rate", "percent", "pct", "ratio", "compensation")):
+            compatible_units = {"%", "percent", "percentage", ""}
+            if matched_units and not (matched_units & compatible_units):
+                return (
+                    False,
+                    "THRESHOLD_MISMATCH",
+                    (
+                        f"[Diagnostic Mismatch]: The selected percentage/rate attribute '{ast_dict.get('activation_attr')}' "
+                        f"with activation_val={act_val} is incompatible with the statutory unit(s) {sorted(matched_units)} "
+                        f"(expected percentage/rate unit). Allowed entities: {formatted_entities}."
+                    ),
+                )
+        elif any(k in act_attr_lower for k in ("terms", "installment")):
+            incompatible_units = {"eur", "euro", "euros", "%", "percent", "days", "hours", "minutes", "seconds"}
+            if matched_units and matched_units.issubset(incompatible_units):
+                return (
+                    False,
+                    "THRESHOLD_MISMATCH",
+                    (
+                        f"[Diagnostic Mismatch]: The selected installment/term attribute '{ast_dict.get('activation_attr')}' "
+                        f"with activation_val={act_val} is incompatible with the statutory unit(s) {sorted(matched_units)}. "
+                        f"Allowed entities: {formatted_entities}."
+                    ),
+                )
 
     return True, None, None
 
@@ -672,7 +688,7 @@ def verify_generic_numeric_entities(
 
 
 
-def verbalize_declare_ast(ast_dict: Dict[str, Any]) -> str:
+def verbalize_declare_ast(ast_dict: Dict[str, Any], domain: str = "financial") -> str:
 
     """
 
@@ -687,6 +703,8 @@ def verbalize_declare_ast(ast_dict: Dict[str, Any]) -> str:
     act_a = ast_dict["activation_activity"]
 
     act_b = ast_dict.get("target_activity")
+
+    case_noun = "process instance" if domain == "generic" else "credit case"
 
     cond = (
 
@@ -720,19 +738,25 @@ def verbalize_declare_ast(ast_dict: Dict[str, Any]) -> str:
 
     mapping = {
 
-        "Existence": f"Activity '{act_a}'{cond} must occur at least once in the credit case.",
+        "Existence": f"Activity '{act_a}'{cond} must occur at least once in the {case_noun}.",
 
-        "Absence": f"Activity '{act_a}'{cond} must never occur in the credit case.",
+        "Absence": f"Activity '{act_a}'{cond} must never occur in the {case_noun}.",
 
-        "Init": f"Every credit case must start with activity '{act_a}'{cond}.",
+        "Init": f"Every {case_noun} must start with activity '{act_a}'{cond}.",
 
-        "Exactly1": f"Activity '{act_a}'{cond} must occur exactly once in the credit case.",
+        "End": f"Every {case_noun} must end with activity '{act_a}'{cond}.",
 
-        "Choice": f"Either activity '{act_a}' or activity '{act_b}'{cond} must occur in the credit case.",
+        "Exactly1": f"Activity '{act_a}'{cond} must occur exactly once in the {case_noun}.",
+
+        "AtMostOne": f"Activity '{act_a}'{cond} may occur at most once (0 or 1 times, never twice) in the {case_noun}.",
+
+        "Choice": f"Either activity '{act_a}' or activity '{act_b}'{cond} must occur in the {case_noun}.",
 
         "Exclusive Choice": f"Either activity '{act_a}' or activity '{act_b}'{cond} must occur, but not both.",
 
-        "Responded Existence": f"If activity '{act_a}'{cond} occurs in the credit case, then '{act_b}' must also occur (before or after).",
+        "Responded Existence": f"If activity '{act_a}'{cond} occurs in the {case_noun}, then '{act_b}' must also occur (before or after).",
+
+        "Co-Existence": f"Activities '{act_a}'{cond} and '{act_b}' must either both occur or neither occur in the {case_noun} (in any order).",
 
         "Precedence": f"Whenever '{act_b}' occurs, '{act_a}'{cond} must have occurred BEFORE it{time_str}.",
 
@@ -746,13 +770,17 @@ def verbalize_declare_ast(ast_dict: Dict[str, Any]) -> str:
 
         "Chain Response": f"Immediately after '{act_a}'{cond} occurs, '{act_b}' must occur{time_str}.",
 
-        "Not Responded Existence": f"If '{act_a}'{cond} occurs, '{act_b}' must never occur in the credit case.",
+        "Succession": f"Whenever '{act_a}'{cond} occurs, '{act_b}' must occur AFTER it, AND whenever '{act_b}' occurs, '{act_a}' must have occurred BEFORE it{time_str}.",
+
+        "Not Responded Existence": f"If '{act_a}'{cond} occurs, '{act_b}' must never occur in the {case_noun}.",
 
         "Not Response": f"Whenever '{act_a}'{cond} occurs, '{act_b}' must NOT occur after it{time_str}.",
 
         "Not Precedence": f"Whenever '{act_b}' occurs, '{act_a}'{cond} must NOT have occurred before it{time_str}.",
 
-        "Not Co-Existence": f"Activities '{act_a}'{cond} and '{act_b}' cannot both occur in the same credit case.",
+        "Not Succession": f"'{act_a}'{cond} must never be followed by '{act_b}' and '{act_b}' must never be preceded by '{act_a}'{time_str}.",
+
+        "Not Co-Existence": f"Activities '{act_a}'{cond} and '{act_b}' cannot both occur in the same {case_noun}.",
 
     }
 

@@ -1,0 +1,359 @@
+{
+  "behavioral_profile_exclusion_audit": {
+    "total_cases": 31509,
+    "heldout_unique_cases": 150,
+    "heldout_in_log": 99,
+    "all_bench_unique_cases": 300,
+    "all_bench_in_log": 224,
+    "comparisons": {
+      "Exclude HELDOUT (150 items)": {
+        "strict_causal_all_full": 98,
+        "strict_causal_all_excl": 98,
+        "strict_causal_all_diff": 0,
+        "strict_causal_99_full": 93,
+        "strict_causal_99_excl": 93,
+        "strict_causal_99_diff": 0,
+        "strict_causal_99_diff_pairs": [],
+        "mutually_exclusive_full": 8,
+        "mutually_exclusive_excl": 8,
+        "mutually_exclusive_diff": 0,
+        "mutually_exclusive_diff_pairs": [],
+        "dfg_edges_full": 178,
+        "dfg_edges_excl": 178,
+        "dfg_edges_diff": 0,
+        "dfg_edges_diff_pairs": []
+      },
+      "Exclude ALL 300 items": {
+        "strict_causal_all_full": 98,
+        "strict_causal_all_excl": 98,
+        "strict_causal_all_diff": 0,
+        "strict_causal_99_full": 93,
+        "strict_causal_99_excl": 93,
+        "strict_causal_99_diff": 0,
+        "strict_causal_99_diff_pairs": [],
+        "mutually_exclusive_full": 8,
+        "mutually_exclusive_excl": 8,
+        "mutually_exclusive_diff": 0,
+        "mutually_exclusive_diff_pairs": [],
+        "dfg_edges_full": 178,
+        "dfg_edges_excl": 178,
+        "dfg_edges_diff": 0,
+        "dfg_edges_diff_pairs": []
+      }
+    }
+  },
+  "models": {
+    "openai/gpt-oss-120b": {
+      "Real Unaltered BPIC 2017 (All)": {
+        "n": 224,
+        "acc": 88.39,
+        "macro_p": 0.8858,
+        "macro_r": 0.8619,
+        "macro_f1": 0.8716,
+        "per_class_f1": {
+          "ENTAILED": 0.9109,
+          "CONTRADICTED": 0.8267,
+          "BASELESS": 0.8772
+        },
+        "support": {
+          "ENTAILED": 96,
+          "CONTRADICTED": 40,
+          "BASELESS": 88
+        }
+      },
+      "Controlled Fault-Injected (All)": {
+        "n": 76,
+        "acc": 88.16,
+        "macro_p": 0.7692,
+        "macro_r": 0.95,
+        "macro_f1": 0.7965,
+        "per_class_f1": {
+          "ENTAILED": 0.4706,
+          "CONTRADICTED": 0.9189,
+          "BASELESS": 1.0
+        },
+        "support": {
+          "ENTAILED": 4,
+          "CONTRADICTED": 60,
+          "BASELESS": 12
+        }
+      },
+      "All 300 Items": {
+        "n": 300,
+        "acc": 88.33,
+        "macro_p": 0.892,
+        "macro_r": 0.8833,
+        "macro_f1": 0.8836,
+        "per_class_f1": {
+          "ENTAILED": 0.8767,
+          "CONTRADICTED": 0.8817,
+          "BASELESS": 0.8923
+        },
+        "support": {
+          "ENTAILED": 100,
+          "CONTRADICTED": 100,
+          "BASELESS": 100
+        }
+      },
+      "HELDOUT Real Unaltered": {
+        "n": 99,
+        "acc": 78.79,
+        "macro_p": 0.76,
+        "macro_r": 0.7556,
+        "macro_f1": 0.7559,
+        "per_class_f1": {
+          "ENTAILED": 0.8713,
+          "CONTRADICTED": 0.6923,
+          "BASELESS": 0.7042
+        },
+        "support": {
+          "ENTAILED": 48,
+          "CONTRADICTED": 13,
+          "BASELESS": 38
+        }
+      },
+      "HELDOUT Fault-Injected": {
+        "n": 51,
+        "acc": 94.12,
+        "macro_p": 0.8,
+        "macro_r": 0.973,
+        "macro_f1": 0.8431,
+        "per_class_f1": {
+          "ENTAILED": 0.5714,
+          "CONTRADICTED": 0.9577,
+          "BASELESS": 1.0
+        },
+        "support": {
+          "ENTAILED": 2,
+          "CONTRADICTED": 37,
+          "BASELESS": 12
+        }
+      },
+      "HELDOUT All (150)": {
+        "n": 150,
+        "acc": 84.0,
+        "macro_p": 0.8434,
+        "macro_r": 0.84,
+        "macro_f1": 0.8391,
+        "per_class_f1": {
+          "ENTAILED": 0.8519,
+          "CONTRADICTED": 0.8866,
+          "BASELESS": 0.7789
+        },
+        "support": {
+          "ENTAILED": 50,
+          "CONTRADICTED": 50,
+          "BASELESS": 50
+        }
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "Real Unaltered BPIC 2017 (All)": {
+        "n": 224,
+        "acc": 85.27,
+        "macro_p": 0.8355,
+        "macro_r": 0.8581,
+        "macro_f1": 0.8405,
+        "per_class_f1": {
+          "ENTAILED": 0.92,
+          "CONTRADICTED": 0.809,
+          "BASELESS": 0.7925
+        },
+        "support": {
+          "ENTAILED": 96,
+          "CONTRADICTED": 40,
+          "BASELESS": 88
+        }
+      },
+      "Controlled Fault-Injected (All)": {
+        "n": 76,
+        "acc": 88.16,
+        "macro_p": 0.7692,
+        "macro_r": 0.95,
+        "macro_f1": 0.7965,
+        "per_class_f1": {
+          "ENTAILED": 0.4706,
+          "CONTRADICTED": 0.9189,
+          "BASELESS": 1.0
+        },
+        "support": {
+          "ENTAILED": 4,
+          "CONTRADICTED": 60,
+          "BASELESS": 12
+        }
+      },
+      "All 300 Items": {
+        "n": 300,
+        "acc": 86.0,
+        "macro_p": 0.8647,
+        "macro_r": 0.86,
+        "macro_f1": 0.8582,
+        "per_class_f1": {
+          "ENTAILED": 0.8848,
+          "CONTRADICTED": 0.87,
+          "BASELESS": 0.8197
+        },
+        "support": {
+          "ENTAILED": 100,
+          "CONTRADICTED": 100,
+          "BASELESS": 100
+        }
+      },
+      "HELDOUT Real Unaltered": {
+        "n": 99,
+        "acc": 79.8,
+        "macro_p": 0.7568,
+        "macro_r": 0.7644,
+        "macro_f1": 0.7593,
+        "per_class_f1": {
+          "ENTAILED": 0.8889,
+          "CONTRADICTED": 0.6667,
+          "BASELESS": 0.7222
+        },
+        "support": {
+          "ENTAILED": 48,
+          "CONTRADICTED": 13,
+          "BASELESS": 38
+        }
+      },
+      "HELDOUT Fault-Injected": {
+        "n": 51,
+        "acc": 94.12,
+        "macro_p": 0.8,
+        "macro_r": 0.973,
+        "macro_f1": 0.8431,
+        "per_class_f1": {
+          "ENTAILED": 0.5714,
+          "CONTRADICTED": 0.9577,
+          "BASELESS": 1.0
+        },
+        "support": {
+          "ENTAILED": 2,
+          "CONTRADICTED": 37,
+          "BASELESS": 12
+        }
+      },
+      "HELDOUT All (150)": {
+        "n": 150,
+        "acc": 84.67,
+        "macro_p": 0.8478,
+        "macro_r": 0.8467,
+        "macro_f1": 0.8457,
+        "per_class_f1": {
+          "ENTAILED": 0.8679,
+          "CONTRADICTED": 0.8776,
+          "BASELESS": 0.7917
+        },
+        "support": {
+          "ENTAILED": 50,
+          "CONTRADICTED": 50,
+          "BASELESS": 50
+        }
+      }
+    },
+    "openai/gpt-oss-20b": {
+      "Real Unaltered BPIC 2017 (All)": {
+        "n": 224,
+        "acc": 66.07,
+        "macro_p": 0.6901,
+        "macro_r": 0.6916,
+        "macro_f1": 0.6269,
+        "per_class_f1": {
+          "ENTAILED": 0.7706,
+          "CONTRADICTED": 0.7,
+          "BASELESS": 0.4103
+        },
+        "support": {
+          "ENTAILED": 96,
+          "CONTRADICTED": 40,
+          "BASELESS": 88
+        }
+      },
+      "Controlled Fault-Injected (All)": {
+        "n": 76,
+        "acc": 84.21,
+        "macro_p": 0.6898,
+        "macro_r": 0.9333,
+        "macro_f1": 0.7499,
+        "per_class_f1": {
+          "ENTAILED": 0.5333,
+          "CONTRADICTED": 0.8889,
+          "BASELESS": 0.8276
+        },
+        "support": {
+          "ENTAILED": 4,
+          "CONTRADICTED": 60,
+          "BASELESS": 12
+        }
+      },
+      "All 300 Items": {
+        "n": 300,
+        "acc": 70.67,
+        "macro_p": 0.7294,
+        "macro_r": 0.7067,
+        "macro_f1": 0.6824,
+        "per_class_f1": {
+          "ENTAILED": 0.7561,
+          "CONTRADICTED": 0.7981,
+          "BASELESS": 0.4932
+        },
+        "support": {
+          "ENTAILED": 100,
+          "CONTRADICTED": 100,
+          "BASELESS": 100
+        }
+      },
+      "HELDOUT Real Unaltered": {
+        "n": 99,
+        "acc": 59.6,
+        "macro_p": 0.3667,
+        "macro_r": 0.6528,
+        "macro_f1": 0.4637,
+        "per_class_f1": {
+          "ENTAILED": 0.7863,
+          "CONTRADICTED": 0.6047,
+          "BASELESS": 0.0
+        },
+        "support": {
+          "ENTAILED": 48,
+          "CONTRADICTED": 13,
+          "BASELESS": 38
+        }
+      },
+      "HELDOUT Fault-Injected": {
+        "n": 51,
+        "acc": 90.2,
+        "macro_p": 0.7619,
+        "macro_r": 0.955,
+        "macro_f1": 0.7907,
+        "per_class_f1": {
+          "ENTAILED": 0.4444,
+          "CONTRADICTED": 0.9275,
+          "BASELESS": 1.0
+        },
+        "support": {
+          "ENTAILED": 2,
+          "CONTRADICTED": 37,
+          "BASELESS": 12
+        }
+      },
+      "HELDOUT All (150)": {
+        "n": 150,
+        "acc": 70.0,
+        "macro_p": 0.7858,
+        "macro_r": 0.7,
+        "macro_f1": 0.6509,
+        "per_class_f1": {
+          "ENTAILED": 0.7619,
+          "CONTRADICTED": 0.8036,
+          "BASELESS": 0.3871
+        },
+        "support": {
+          "ENTAILED": 50,
+          "CONTRADICTED": 50,
+          "BASELESS": 50
+        }
+      }
+    }
+  }
+}

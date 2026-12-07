@@ -69,14 +69,21 @@ for it in items:
     act_b = gast.target_activity
     
     # Check non-vacuous activation dynamically from current rule schema
+    # Note: Hardened Precedence rules intentionally include 1 real BPIC 2017 A-only compliant trace
+    # (tagged BPIC2017_REAL_COMPLIANT_A_ONLY_*) to penalize models that confuse Precedence with Response.
+    is_intentional_a_only = str(it.get("trace_origin", "")).startswith("BPIC2017_REAL_COMPLIANT_A_ONLY_")
     if tpl in ("Precedence", "Alternate Precedence", "Chain Precedence"):
-        if act_b not in acts:
-            vacuous_entailed.append((it["benchmark_id"], rid, f"Target '{act_b}' not in trace"))
-        if gast.activation_attr:
-            attr_name = gast.activation_attr
-            vals = [e.get(attr_name) for e in events if e.get("concept:name") == act_a and e.get(attr_name) is not None and not pd.isna(e.get(attr_name))]
-            if not vals or (gast.activation_op == ">" and max(vals) <= float(gast.activation_val or 0)):
-                vacuous_entailed.append((it["benchmark_id"], rid, f"{rid} {attr_name} missing or <= {gast.activation_val}"))
+        if is_intentional_a_only:
+            if act_a not in acts:
+                vacuous_entailed.append((it["benchmark_id"], rid, f"Intentional A-only trace missing '{act_a}'"))
+        else:
+            if act_b not in acts:
+                vacuous_entailed.append((it["benchmark_id"], rid, f"Target '{act_b}' not in trace"))
+            if gast.activation_attr:
+                attr_name = gast.activation_attr
+                vals = [e.get(attr_name) for e in events if e.get("concept:name") == act_a and e.get(attr_name) is not None and not pd.isna(e.get(attr_name))]
+                if not vals or (gast.activation_op == ">" and max(vals) <= float(gast.activation_val or 0)):
+                    vacuous_entailed.append((it["benchmark_id"], rid, f"{rid} {attr_name} missing or <= {gast.activation_val}"))
     elif tpl in ("Response", "Alternate Response", "Chain Response"):
         if act_a not in acts:
             vacuous_entailed.append((it["benchmark_id"], rid, f"Activation '{act_a}' not in trace"))
