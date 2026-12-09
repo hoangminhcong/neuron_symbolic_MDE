@@ -28,7 +28,7 @@ flowchart TD
         RAG -->|T = 0.0, Grammar-Constrained JSON| LLM["LLM Synthesizes Atomic Deontic PIM"]
         LLM --> COMP{"Deterministic Deontic Compiler<br/>PIM -> Declare4Py AST"}
         COMP -->|Hard Schema / Avail = 0 Error| R1["Structured Compile Diagnostics"]
-        COMP -->|Advisory B(L) Warning| ADV{"Advisory Mode:<br/>Reaffirmed Next Round?"}
+        COMP -->|"Advisory B(L) Warning"| ADV{"Advisory Mode:<br/>Reaffirmed Next Round?"}
         ADV -->|First Trigger| R1
         ADV -->|Reaffirmed| OVR["Log Normative Priority Override"]
         R1 --> LLM
